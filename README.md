@@ -6,7 +6,20 @@
 
 QingFrame is a Windows desktop utility designed to make screen capturing and recording faster and more convenient. The project aims to bring practical screen tools together in one lightweight, easy-to-use application.
 
-> **Project status:** Early development / release preparation. Feature availability may vary by version. Source code and release packages will be published after the project files have been reviewed and prepared.
+> **Project status:** Early development. Versions v1.0 and v1.1 are available below; v1.2 is planned.
+
+## Downloads / 下载
+
+| Version | Windows x64 executable | Full ZIP (source + executable) |
+|---|---|---|
+| **v1.1 (latest)** | [EXE](downloads/v1.1/QingFrame-1.1.exe) | [ZIP](downloads/v1.1/QingFrame-1.1.zip) |
+| v1.0 | [EXE](downloads/v1.0/QingFrame.exe) | [ZIP](downloads/v1.0/QingFrame-1.0.zip) |
+
+The original packages are archived under `downloads/`. These are unsigned early builds. They require Windows 10/11 x64, .NET Framework 4.8, Windows Media Foundation, and installed Windows OCR language components for OCR.
+
+- [中文使用说明](使用说明.txt)
+- To build from source, run `src\build.cmd` on a compatible Windows x64 system.
+- SHA-256 checksums: [SHA256SUMS.txt](downloads/SHA256SUMS.txt).
 
 ## Features
 
@@ -21,7 +34,7 @@ The project has been developed around the following capabilities:
 - **Background operation** — Support quiet background operation.
 - **Independent settings GUI** — Configure application behavior in a dedicated settings interface.
 
-Some features and implementation details may differ between releases. Please refer to the corresponding release notes once release packages are available.
+Some features and implementation details differ between versions. See the included usage instructions for the corresponding build.
 
 ## Roadmap
 
@@ -42,7 +55,7 @@ The roadmap is subject to change as development and testing progress.
 - **v1.1** — Interface and interaction improvements.
 - **v1.2** — Planned feature expansion and refinements.
 
-Release packages and detailed changelogs will be added after the corresponding builds and source files have been verified.
+The original v1.0 and v1.1 packages and source snapshots are available in the repository. GIF recording, screenshot annotation, video-to-GIF conversion, and translation remain planned improvements.
 
 ## Contributing
 

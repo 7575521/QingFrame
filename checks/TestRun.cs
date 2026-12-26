@@ -33,9 +33,9 @@ internal static class TestRun {
     using(var window=new Form()){
         for(int i=0;i<3;i++){
             var key=(Keys)o.KeysUsed[i];
-            bool ok=Desktop.RegisterHotKey(window.Handle,100+i,0x4003,(uint)(key&Keys.KeyCode));
+            bool ok=Desktop.RegisterHotKey(window.Handle,100+i,Options.Modifiers((int)key),(uint)(key&Keys.KeyCode));
             Console.WriteLine("HOTKEY "+Options.Display((int)key)+" "+ok);
-            if(ok)Desktop.UnregisterHotKey(window.Handle,100+i);
+            if(ok)Desktop.UnregisterHotKey(window.Handle,100+i);Check(ok,"default shortcut");
         }
     }
  }
@@ -45,6 +45,13 @@ internal static class TestRun {
         Program.Initialize();Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         var o=new Options{Folder=Path.GetFullPath("results")};
         TestKeys(o);
+        int ctrl=(int)Keys.Control;
+        foreach(int c in new[]{186,187,188,189,190,191,192,219,220,221,222})Check(Options.Valid(ctrl|c),"punctuation "+Options.Display(ctrl|c));
+        foreach(int c in new[]{27,20,112,123,135})Check(!Options.Valid(ctrl|c),"reject noncharacter "+c);
+        Check(Options.Normalize(ctrl|96)==(ctrl|48),"keypad normalization");
+        Check(Options.Variants(ctrl|48).Contains(ctrl|96),"keypad alias");
+        Check(Options.Variants(ctrl|191).Contains(ctrl|111),"keypad divide alias");
+        Check(Options.Display(o.KeysUsed[0])=="Ctrl + ]" && Options.Display(o.KeysUsed[1])=="Ctrl + [","bracket defaults");
         using(var own=new Form{FormBorderStyle=FormBorderStyle.None,StartPosition=FormStartPosition.Manual,
              Bounds=new Rectangle(74,74,100,66),BackColor=Color.RoyalBlue,ShowInTaskbar=false,TopMost=true})
         using(var panel=new Bitmap(32,32,PixelFormat.Format32bppRgb)){
@@ -71,6 +78,17 @@ internal static class TestRun {
             using(var f=new Selection(screen,sample,list,true,Mode.Shot)){
                 f.CreateControl();Send(f,"Down",220,140);Send(f,"Up",220,140);
                 Check(f.Area==window,"snap to hovered window");Draw(f,"selection");
+                var slider=(Rectangle)typeof(Selection).GetMethod("Slider",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(f,null);
+                Drag(f,slider.Left,slider.Y+12,slider.Right,slider.Y+12);
+                Check(f.Radius==128 && f.Area==window,"slider maximum without changing area");Draw(f,"rounded");
+                using(var crop=Screenshot.Crop(sample,window,f.Radius)){
+                    Check(crop.GetPixel(0,0).A==0&&crop.GetPixel(crop.Width/2,crop.Height/2).A==255,"rounded alpha");
+                    crop.Save("rounded-output.png",ImageFormat.Png);
+                }
+                using(var png=new Bitmap("rounded-output.png"))Check(png.GetPixel(0,0).A==0 && png.Size==window.Size,"PNG transparency and dimensions");
+                Drag(f,slider.Right,slider.Y+12,slider.Left,slider.Y+12);
+                Check(f.Radius==0,"slider square");
+                using(var square=Screenshot.Crop(sample,window,0))Check(square.GetPixel(0,0).A==255,"square corner alpha");
                 Drag(f,300,270,330,300);Check(f.Area==new Rectangle(170,120,780,418),"move");
                 Drag(f,950,538,970,548);Check(f.Area==new Rectangle(170,120,800,428),"resize bottom right");
             }

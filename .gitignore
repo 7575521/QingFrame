@@ -1,0 +1,10 @@
+# Local build products
+/QingFrame.exe
+/checks/*.exe
+/checks/*.png
+/checks/*.mp4
+*.writing.mp4
+*.user
+.vs/
+bin/
+obj/

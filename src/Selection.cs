@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
 using System.Drawing.Imaging;
+using System.Drawing.Drawing2D;
 
 namespace QingFrame {
 internal sealed class Selection:Form {
@@ -18,6 +19,11 @@ internal sealed class Selection:Form {
     Point down,mouse;
     bool fixedArea,dragged,moving;
     int edge,pressed=-1,hover=-1;
+    bool sliding;
+    int round;
+    public int Radius {get{return Screenshot.Limit(selected,round);}}
+    int MaxRadius {get{return Math.Min(128,Math.Min(selected.Width,selected.Height)/2);}}
+    bool Corners {get{return mode!=Mode.Text;}}
     public Job Choice=Job.Cancel;
     public bool SaveAs;
     public Rectangle Area {get{var a=selected;a.Offset(screen.Location);return a;}}
@@ -62,14 +68,23 @@ internal sealed class Selection:Form {
         var work=Desktop.LocalWork(this,p);
         if(work.IsEmpty)work=ClientRectangle;
         int w=BarWidth,x=Desktop.Clamp(selected.Right-w,work.Left+6,work.Right-w-6);
+        int height=Corners?83:47;
         int y=selected.Bottom+11;
-        if(y+50>work.Bottom)y=selected.Top-58;
-        if(y<work.Top+4)y=work.Bottom-62;
-        return new Rectangle(x,Desktop.Clamp(y,work.Top+5,work.Bottom-54),w,47);
+        if(y+height+3>work.Bottom)y=selected.Top-height-11;
+        if(y<work.Top+4)y=work.Bottom-height-10;
+        return new Rectangle(x,Desktop.Clamp(y,work.Top+5,work.Bottom-height-5),w,height);
+    }
+    Rectangle Slider(){
+        var b=Bar();return new Rectangle(b.Left+120,b.Top+53,b.Width-234,22);
+    }
+    bool SliderAt(Point p){return Corners&&fixedArea&&!moving&&p.Y>=Bar().Y+46&&Bar().Contains(p);}
+    void SetRadius(Point p){
+        var s=Slider();round=Desktop.Clamp((int)Math.Round((p.X-s.Left)*MaxRadius/(double)Math.Max(1,s.Width)),0,MaxRadius);
+        Invalidate();
     }
     int ButtonAt(Point p){
         if(!fixedArea||moving)return -1;
-        var b=Bar();if(!b.Contains(p))return -1;
+        var b=Bar();if(!b.Contains(p)||p.Y>=b.Top+46)return -1;
         int x=b.Left+6;
         for(int i=0;i<widths.Length;i++){x+=widths[i];if(p.X<x)return i;}return -1;
     }
@@ -107,7 +122,7 @@ internal sealed class Selection:Form {
     protected override void OnMouseDown(MouseEventArgs e){
         if(e.Button==MouseButtons.Right){Finish(Job.Cancel);return;}
         if(e.Button!=MouseButtons.Left)return;
-        mouse=e.Location;pressed=ButtonAt(mouse);
+        mouse=e.Location;if(SliderAt(mouse)){sliding=true;Capture=true;SetRadius(mouse);return;}pressed=ButtonAt(mouse);
         if(pressed>=0)return;
         down=mouse;start=selected;edge=Edge(mouse);dragged=false;moving=true;Capture=true;
         anchor=WindowAt(mouse);
@@ -117,6 +132,7 @@ internal sealed class Selection:Form {
     }
     protected override void OnMouseMove(MouseEventArgs e){
         mouse=e.Location;
+        if(sliding){SetRadius(mouse);return;}
         if(!moving){
             if(!fixedArea){
                 var w=WindowAt(mouse);
@@ -124,7 +140,7 @@ internal sealed class Selection:Form {
             }
             int i=ButtonAt(mouse);if(i!=hover){hover=i;Invalidate(Bar());}
             int k=Edge(mouse);
-            Cursor=i>=0?Cursors.Hand:k==5||k==10?Cursors.SizeNWSE:k==6||k==9?Cursors.SizeNESW:
+            Cursor=i>=0||SliderAt(mouse)?Cursors.Hand:k==5||k==10?Cursors.SizeNWSE:k==6||k==9?Cursors.SizeNESW:
                 (k&3)!=0?Cursors.SizeWE:k!=0?Cursors.SizeNS:selected.Contains(mouse)?Cursors.SizeAll:Cursors.Cross;
             return;
         }
@@ -146,6 +162,7 @@ internal sealed class Selection:Form {
     }
     protected override void OnMouseUp(MouseEventArgs e){
         if(e.Button!=MouseButtons.Left)return;
+        if(sliding){SetRadius(e.Location);sliding=false;Capture=false;return;}
         if(pressed>=0){
             int i=pressed;pressed=-1;if(i==ButtonAt(e.Location))Finish(actions[i]);return;
         }
@@ -156,7 +173,7 @@ internal sealed class Selection:Form {
         Invalidate();
     }
     protected override void OnMouseDoubleClick(MouseEventArgs e){
-        if(e.Button==MouseButtons.Left && selected.Contains(e.Location)&&ButtonAt(e.Location)<0)Finish(actions[0]);
+        if(e.Button==MouseButtons.Left && selected.Contains(e.Location)&&ButtonAt(e.Location)<0&&!SliderAt(e.Location))Finish(actions[0]);
     }
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;
@@ -165,11 +182,19 @@ internal sealed class Selection:Form {
         var r=selected;
         using(var shade=new SolidBrush(Color.FromArgb(118,5,13,27))){
             var state=g.Save();
-            if(r.Width>0&&r.Height>0)g.ExcludeClip(r);
+            if(r.Width>0&&r.Height>0){
+                if(Radius==0)g.ExcludeClip(r);
+                else using(var path=Ui.Shape(r,Radius))using(var cut=new Region(path))g.ExcludeClip(cut);
+            }
             g.FillRectangle(shade,region);g.Restore(state);
         }
         if(r.Width>=1 && r.Height>=1){
-            using(var p=new Pen(Accent,2))g.DrawRectangle(p,r.X,r.Y,r.Width-1,r.Height-1);
+            if(Radius==0){using(var p=new Pen(Accent,2))g.DrawRectangle(p,r.X,r.Y,r.Width-1,r.Height-1);}
+            else {
+                var old=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+                using(var p=new Pen(Accent,2))using(var path=Ui.Shape(new Rectangle(r.X,r.Y,Math.Max(1,r.Width-1),Math.Max(1,r.Height-1)),Radius))g.DrawPath(p,path);
+                g.Restore(old);
+            }
             if(fixedArea&&!moving){
                 int[] xs={r.Left,r.Left+r.Width/2,r.Right};int[] ys={r.Top,r.Top+r.Height/2,r.Bottom};
                 using(var p=new Pen(Ui.Blue))foreach(int x in xs)foreach(int y in ys){
@@ -189,6 +214,15 @@ internal sealed class Selection:Form {
                 var item=new Rectangle(x,b.Top+6,widths[i]-2,35);
                 if(i==0||hover==i)Ui.Round(g,item,6,i==0?(hover==i?Color.White:Accent):Color.FromArgb(62,79,107));
                 Ui.Text(g,names[i],i==5?Ui.Title:Ui.Bold,i==0?Ui.Night:Color.White,item,true);x+=widths[i];
+            }
+            if(Corners){
+                var s=Slider();int track=s.Y+9,thumb=s.Left+(int)(s.Width*Radius/(double)Math.Max(1,MaxRadius));
+                using(var p=new Pen(Color.FromArgb(73,91,119)))g.DrawLine(p,b.Left+10,b.Top+45,b.Right-10,b.Top+45);
+                Ui.Text(g,"截图圆角",Ui.Bold,Color.White,new Rectangle(b.Left+13,b.Top+47,98,32));
+                Ui.Round(g,new Rectangle(s.Left,track,s.Width,5),2,Color.FromArgb(77,93,121));
+                if(thumb>s.Left)Ui.Round(g,new Rectangle(s.Left,track,thumb-s.Left,5),2,Accent);
+                var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;using(var br=new SolidBrush(Accent))g.FillEllipse(br,thumb-7,track-4,14,14);g.Restore(state);
+                Ui.Text(g,Radius==0?"直角 · 0 px":Radius+" px",Ui.Tiny,Color.White,new Rectangle(s.Right+15,b.Top+47,99,32),true);
             }
         }else if(!moving){
             var work=Desktop.LocalWork(this,mouse);if(work.Width==0)work=ClientRectangle;

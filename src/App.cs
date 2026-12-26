@@ -11,8 +11,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("轻帧")]
 [assembly: AssemblyProduct("轻帧 · 屏幕捕捉工具")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 namespace QingFrame {
 internal static class Program {
     internal static readonly int Wake=Desktop.RegisterWindowMessage("QingFrame.OpenSettings.4BFE8636.1");
@@ -72,14 +72,16 @@ internal sealed class Host:Form {
         }
         tray.Text=recording!=null?"轻帧  ·  正在录屏，右键可停止":"轻帧  ·  双击打开设置";
     }
-    void Unbind(){for(int i=0;i<3;i++)Desktop.UnregisterHotKey(Handle,First+i);}
+    void Unbind(){for(int i=0;i<6;i++)Desktop.UnregisterHotKey(Handle,First+i);}
     string Bind(Options config){
         Unbind();string error=null;
         for(int i=0;i<3;i++){
-            Keys k=(Keys)config.KeysUsed[i];
-            uint modifiers=(uint)(0x4000|((k&Keys.Alt)!=0?1:0)|((k&Keys.Control)!=0?2:0)|((k&Keys.Shift)!=0?4:0));
-            if(!Desktop.RegisterHotKey(Handle,First+i,modifiers,(uint)(k&Keys.KeyCode))&&error==null)
-                error=Options.Display((int)k)+" 已被占用，请换一组快捷键。";
+            var variants=Options.Variants(config.KeysUsed[i]);
+            for(int j=0;j<variants.Length;j++){
+                int k=variants[j];
+                if(!Desktop.RegisterHotKey(Handle,First+i*2+j,Options.Modifiers(k),(uint)(k&0xffff))&&error==null)
+                    error=Options.Display(config.KeysUsed[i])+" 已被占用，请换一组快捷键。";
+            }
         }
         return error;
     }
@@ -109,7 +111,7 @@ internal sealed class Host:Form {
         if(m.Msg==Program.Wake && Program.Wake>0){if(tray!=null)BeginInvoke(new Action(OpenSettings));return;}
         if(m.Msg==0x312){
             int i=m.WParam.ToInt32()-First;
-            if(i>=0&&i<=2)Schedule((Mode)i);return;
+            if(i>=0&&i<6)Schedule((Mode)(i/2));return;
         }
         base.WndProc(ref m);
     }
@@ -129,22 +131,23 @@ internal sealed class Host:Form {
     }
     void Pick(Mode mode,bool restore){
         var virtualScreen=SystemInformation.VirtualScreen;
-        Job action;Rectangle area;Bitmap selection=null;bool saveAs=false;
+        Job action;Rectangle area;Bitmap selection=null;bool saveAs=false;int radius=0;
         using(var frozen=Desktop.Freeze(virtualScreen))
         using(var overlay=new Selection(virtualScreen,frozen,Desktop.Windows(virtualScreen),options.Snap,mode)){
             overlay.ShowDialog();
             action=overlay.Choice;area=overlay.Area;saveAs=overlay.SaveAs;
             if(action!=Job.Cancel&&action!=Job.Record){
                 var local=area;local.Offset(-virtualScreen.X,-virtualScreen.Y);
-                selection=frozen.Clone(local,PixelFormat.Format32bppRgb);
+                radius=action==Job.Read?0:overlay.Radius;
+                selection=Screenshot.Crop(frozen,local,radius);
             }
         }
-        if(action==Job.Cancel){if(restore)OpenSettings();return;}
+        if(action==Job.Cancel){if(restore){picking=false;OpenSettings();}return;}
         if(action==Job.Record){StartVideo(area);return;}
         if(action==Job.Read){Recognize(selection);return;}
         using(selection){
             bool copy=action==Job.Copy;
-            if(copy)Clipboard.SetImage(selection);
+            if(copy)Screenshot.Copy(selection,radius);
             if(!copy||options.AutoSave){
                 string path=options.NewPath(".png");
                 if(saveAs){

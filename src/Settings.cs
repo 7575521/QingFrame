@@ -17,7 +17,7 @@ internal sealed class Settings:Form {
     float zoom=1;
     public Settings(Options o,Func<Options,string> save,Action<Mode> begin,Action<bool> editing){
         commit=save;
-        Text="轻帧  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
+        Text="轻帧 1.1  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(712,577);
         Ui.Label(this,"轻帧",78,17,132,32,Ui.Title,Ui.Ink);
@@ -26,7 +26,7 @@ internal sealed class Settings:Form {
         Ui.Button(this,"录屏",450,25,98,40,()=>begin(Mode.Video),0,"\uE714");
         Ui.Button(this,"提取文字",557,25,131,40,()=>begin(Mode.Text),0,"\uE8D2");
         Ui.Label(this,"全局快捷键",42,106,150,26,Ui.Caption,Ui.Ink);
-        Ui.Label(this,"点击下方按键框，按下新的组合键",437,106,242,26,Ui.Tiny,Ui.Sub);
+        Ui.Label(this,"支持字母、数字及标点组合键",437,106,242,26,Ui.Tiny,Ui.Sub);
         string[] titles={"区域截图","录屏 / 停止录屏","提取文字"};
         for(int i=0;i<3;i++){
             int x=44+i*214;
@@ -39,7 +39,7 @@ internal sealed class Settings:Form {
         Ui.Label(this,"PNG 图片   /   MP4 无声视频   /   TXT 文本",395,259,280,24,Ui.Tiny,Ui.Sub);
         folder=new TextBox{Bounds=new Rectangle(45,301,530,32),AutoSize=false,Font=Ui.Body,BorderStyle=BorderStyle.FixedSingle,AccessibleName="保存文件夹"};
         Controls.Add(folder);
-        Ui.Button(this,"浏览…",585,298,83,38,Browse);
+        Ui.Button(this,"浏览…",585,298,83,38,Browse,0,"",Color.White);
         Ui.Label(this,"录制帧率",43,349,180,22,Ui.Tiny,Ui.Sub);
         Ui.Label(this,"录制分辨率上限",257,349,180,22,Ui.Tiny,Ui.Sub);
         Ui.Label(this,"本地识别语言",471,349,180,22,Ui.Tiny,Ui.Sub);
@@ -64,7 +64,7 @@ internal sealed class Settings:Form {
         combo.Items.AddRange(items);Controls.Add(combo);return combo;
     }
     Switch Toggle(int x,string title){
-        var sw=new Switch{Location=new Point(x+148,444),AccessibleName=title};
+        var sw=new Switch{Location=new Point(x+148,444),AccessibleName=title,Text=""};
         Controls.Add(sw);
         var label=Ui.Label(this,title,x,441,140,32,Ui.Body,Ui.Ink);
         label.Cursor=Cursors.Hand;label.Click+=delegate{sw.Checked=!sw.Checked;};return sw;
@@ -86,7 +86,9 @@ internal sealed class Settings:Form {
             var o=new Options{Folder=Path.GetFullPath(path),KeysUsed=fields.Select(f=>f.Binding).ToArray(),Snap=snap.Checked,
                 AutoSave=autoSave.Checked,Pointer=cursor.Checked,Rate=new[]{10,15,20,25,30}[rate.SelectedIndex],
                 Limit=new[]{720,1080,1440}[size.SelectedIndex],Language=language.SelectedIndex>0?tags[language.SelectedIndex-1]:""};
-            if(o.KeysUsed.Distinct().Count()!=3)throw new Exception("三个快捷键不能相同。");
+            if(o.KeysUsed.Any(k=>!Options.Valid(k)))throw new Exception("请使用 Ctrl 或 Alt 加字符键。");
+            var variants=o.KeysUsed.SelectMany(Options.Variants).ToArray();
+            if(variants.Distinct().Count()!=variants.Length)throw new Exception("三个快捷键不能相同。");
             string error=commit(o);if(!string.IsNullOrEmpty(error))throw new Exception(error);
             Close();
         }catch(Exception ex){Ui.Error(ex.Message);}
