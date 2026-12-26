@@ -52,7 +52,7 @@ Before contributing code, please discuss substantial changes through an issue so
 
 ## License
 
-A license has not yet been added. Until a license file is published, all rights are reserved by the copyright holder; do not assume that the source code may be reused, modified, or redistributed.
+QingFrame is licensed under the [MIT License](LICENSE). You are free to use, modify, and distribute the project in accordance with the license terms. Please note that third-party dependencies may have their own licenses.
 
 ## A note from the developer
 
