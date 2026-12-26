@@ -4,37 +4,55 @@
 
 **Capture. Record. Extract. Create.**
 
-QingFrame is a Windows desktop utility designed to make screen capturing and recording faster and more convenient. The project aims to bring practical screen tools together in one lightweight, easy-to-use application.
+QingFrame (轻帧) is a lightweight Windows desktop utility that brings screen capture, screen recording, region selection, and local OCR text extraction into one convenient workflow.
 
-> **Project status:** Early development. Versions v1.0 and v1.1 are available below; v1.2 is planned.
+> **Project status:** Early development. v1.1 is the latest published build. v1.2 is planned.
 
-## Downloads / 下载
+## Downloads
 
 | Version | Windows x64 executable | Full ZIP (source + executable) |
 |---|---|---|
-| **v1.1 (latest)** | [EXE](downloads/v1.1/QingFrame-1.1.exe) | [ZIP](downloads/v1.1/QingFrame-1.1.zip) |
-| v1.0 | [EXE](downloads/v1.0/QingFrame.exe) | [ZIP](downloads/v1.0/QingFrame-1.0.zip) |
+| **[v1.1 — latest](https://github.com/7575521/QingFrame/tree/main/downloads/v1.1)** | [EXE](downloads/v1.1/QingFrame-1.1.exe) | [ZIP](downloads/v1.1/QingFrame-1.1.zip) |
+| [v1.0](https://github.com/7575521/QingFrame/tree/main/downloads/v1.0) | [EXE](downloads/v1.0/QingFrame.exe) | [ZIP](downloads/v1.0/QingFrame-1.0.zip) |
 
-The original packages are archived under `downloads/`. These are unsigned early builds. They require Windows 10/11 x64, .NET Framework 4.8, Windows Media Foundation, and installed Windows OCR language components for OCR.
+For tagged releases and release notes, visit **[GitHub Releases](https://github.com/7575521/QingFrame/releases)**.
+
+The original packages are archived under `downloads/`. These are unsigned early builds. They require Windows 10/11 x64 and .NET Framework 4.8. Screen recording relies on Windows Media Foundation; OCR relies on Windows OCR language components installed on the system.
 
 - [中文使用说明](使用说明.txt)
-- To build from source, run `src\build.cmd` on a compatible Windows x64 system.
+- To build from source, run `src\\build.cmd` on a compatible Windows x64 system.
 - SHA-256 checksums: [SHA256SUMS.txt](downloads/SHA256SUMS.txt).
 
 ## Features
 
-The project has been developed around the following capabilities:
-
-- **Screenshot capture** — Capture screen content quickly.
-- **Screen recording** — Record on-screen activity.
-- **Region selection** — Select a specific area to capture.
-- **Window alignment** — Align a capture area with an application window.
-- **OCR text extraction** — Extract text from captured content.
+- **Screenshot capture** — Capture screen content and save or copy the selected region.
+- **Screen recording** — Record on-screen activity and save it as an MP4 video.
+- **Flexible region selection** — Select, resize, and adjust a capture region.
+- **Window alignment** — Snap the selection to application windows and nearby edges.
+- **Local OCR text extraction** — Recognize text using the Windows OCR engine and installed language components.
 - **Global hotkeys** — Trigger common actions with keyboard shortcuts.
-- **Background operation** — Support quiet background operation.
-- **Independent settings GUI** — Configure application behavior in a dedicated settings interface.
+- **Background operation** — Keep the utility available from the system tray.
+- **Independent settings GUI** — Configure output location, recording options, OCR language, and interaction preferences.
 
-Some features and implementation details differ between versions. See the included usage instructions for the corresponding build.
+Feature availability and implementation details may differ between versions. Consult the included usage instructions for the corresponding build.
+
+## Version highlights
+
+### v1.1 — Latest
+
+- Refined the application interface and interaction experience.
+- Improved region-selection behavior, including window alignment and edge snapping.
+- Expanded settings for capture, recording, OCR, and shortcut behavior.
+- Continued refinement of the lightweight, system-tray-based workflow.
+
+### v1.0 — Initial release
+
+- Established the core Windows screen-capture and recording workflow.
+- Introduced region selection and window-aware capture interactions.
+- Added OCR text extraction using Windows language components.
+- Provided configurable settings and keyboard-driven actions.
+
+For the detailed change history, see [CHANGELOG.md](CHANGELOG.md). The original v1.0 and v1.1 source snapshots and distribution packages are preserved in this repository.
 
 ## Roadmap
 
@@ -47,19 +65,11 @@ Planned improvements include:
 - More flexible keyboard shortcut configuration.
 - Further interface, usability, and performance improvements.
 
-The roadmap is subject to change as development and testing progress.
-
-## Project milestones
-
-- **v1.0** — Initial application.
-- **v1.1** — Interface and interaction improvements.
-- **v1.2** — Planned feature expansion and refinements.
-
-The original v1.0 and v1.1 packages and source snapshots are available in the repository. GIF recording, screenshot annotation, video-to-GIF conversion, and translation remain planned improvements.
+The roadmap is subject to change as development and testing progress. Planned features are not included in the current releases unless explicitly stated.
 
 ## Contributing
 
-Feedback, bug reports, feature suggestions, and contributions are welcome. If you encounter an issue or have an idea, please open a GitHub Issue.
+Feedback, bug reports, feature suggestions, and contributions are welcome. If you encounter an issue or have an idea, please open a [GitHub Issue](https://github.com/7575521/QingFrame/issues).
 
 Before contributing code, please discuss substantial changes through an issue so that proposed work can be coordinated.
 
