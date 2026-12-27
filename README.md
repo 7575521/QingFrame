@@ -1,94 +1,116 @@
-# QingFrame
+# QingFrame · 轻帧
 
-### Lightweight Screen Capture & Recording Toolkit for Windows
+English | [简体中文](README.zh-CN.md)
+
+### Lightweight screen capture, recording and image editing for Windows
 
 **Capture. Record. Extract. Create.**
 
-QingFrame (轻帧) is a lightweight Windows desktop utility that brings screen capture, screen recording, region selection, and local OCR text extraction into one convenient workflow.
+QingFrame brings screenshots, MP4 screen recording, image annotation and local OCR into a single portable Windows utility.
 
-> **Project status:** Early development. v1.2 is the latest repository preview build. Full desktop acceptance testing is ongoing.
+**130 KiB executable · Windows 10/11 x64 · MIT License**
 
-## Downloads
+The v1.2.2 executable is just 133,120 bytes. It uses Windows' existing .NET Framework, Media Foundation and OCR components instead of bundling additional third-party runtimes.
 
-| Version | Windows x64 executable | Full ZIP (source + executable) |
-|---|---|---|
-| **[v1.2 — latest preview](https://github.com/7575521/QingFrame/tree/main/downloads/v1.2)** | [EXE](downloads/v1.2/QingFrame-1.2.exe) | [ZIP](downloads/v1.2/QingFrame-1.2.zip) |
-| [v1.1](https://github.com/7575521/QingFrame/tree/main/downloads/v1.1) | [EXE](downloads/v1.1/QingFrame-1.1.exe) | [ZIP](downloads/v1.1/QingFrame-1.1.zip) |
-| [v1.0](https://github.com/7575521/QingFrame/tree/main/downloads/v1.0) | [EXE](downloads/v1.0/QingFrame.exe) | [ZIP](downloads/v1.0/QingFrame-1.0.zip) |
+## Download
 
-For tagged releases and release notes, visit **[GitHub Releases](https://github.com/7575521/QingFrame/releases)**.
+**[Download v1.2.2 (EXE)](https://github.com/7575521/QingFrame/releases/download/v1.2.2/QingFrame-1.2.2.exe)** · [Full package (ZIP)](https://github.com/7575521/QingFrame/releases/download/v1.2.2/QingFrame-1.2.2.zip) · [All releases](https://github.com/7575521/QingFrame/releases)
 
-The original packages are archived under `downloads/`. These are unsigned early builds. They require Windows 10/11 x64 and .NET Framework 4.8. Screen recording relies on Windows Media Foundation; OCR relies on Windows OCR language components installed on the system.
+| Version | Channel | Highlights |
+| --- | --- | --- |
+| **[v1.2.2](https://github.com/7575521/QingFrame/releases/tag/v1.2.2)** | Recommended | 45° magnetic rotation detents, refined image editor |
+| [v1.2.1](https://github.com/7575521/QingFrame/releases/tag/v1.2.1) | Mainline | Cursor-centered zoom, pan, minimap and editable text; arrow fix |
+| [v1.2](https://github.com/7575521/QingFrame/releases/tag/v1.2) | Mainline | First screenshot and local image editor |
+| [v1.2beta](https://github.com/7575521/QingFrame/releases/tag/v1.2beta) | Experimental | DeepSeek-assisted independent image editor implementation |
+| [v1.1beta](https://github.com/7575521/QingFrame/releases/tag/v1.1beta) | Experimental | Earlier independent editor implementation |
+| [v1.1](https://github.com/7575521/QingFrame/releases/tag/v1.1) | Archive | Interaction improvements |
+| [v1.0](https://github.com/7575521/QingFrame/releases/tag/v1.0) | Archive | Initial release |
 
-- [中文使用说明](使用说明.txt)
-- To build from source, run `src\\build.cmd` on a compatible Windows x64 system.
-- SHA-256 checksums: [SHA256SUMS.txt](downloads/SHA256SUMS.txt).
+The Beta builds are parallel experiments, not required upgrades. For everyday use, choose v1.2.2. All builds remain early-stage and unsigned.
 
-## Features
+**Important: source availability.** The repository's `main` source tree and the v1.2.1, v1.2.2 and Beta tags currently point to the v1.2 source snapshot. For the matching source, tests and usage guide, download the version-specific ZIP uploaded as a Release asset (such as QingFrame-1.2.2.zip), not GitHub's automatically generated Source code archives. Mainline source synchronization is pending.
 
-- **Screenshot capture** — Capture screen content and save or copy the selected region.
-- **Image editor** — Annotate screenshots or local PNG/JPEG/BMP images with freehand strokes, lines, arrows, rectangles, ellipses, and text; rotate freely, crop, undo or redo, and export PNG.
-- **Screen recording** — Record on-screen activity and save it as an MP4 video.
-- **Flexible region selection** — Select, resize, and adjust a capture region.
-- **Window alignment** — Snap the selection to application windows and nearby edges.
-- **Local OCR text extraction** — Recognize text using the Windows OCR engine and installed language components.
-- **Global hotkeys** — Trigger common actions with keyboard shortcuts.
-- **Background operation** — Keep the utility available from the system tray.
-- **Independent settings GUI** — Configure output location, recording options, OCR language, and interaction preferences.
+Historical distribution packages remain under [downloads/](downloads/). Their checksums are available in [SHA256SUMS.txt](downloads/SHA256SUMS.txt); GitHub also displays SHA-256 digests for the uploaded Release assets.
 
-Feature availability and implementation details may differ between versions. Consult the included usage instructions for the corresponding build.
+## Features (v1.2.2 mainline)
 
-## Version highlights
+| Tool | Capabilities |
+| --- | --- |
+| Screenshot | Flexible region selection, window snapping, transparent rounded corners, copy and PNG save |
+| Screen recording | MP4 recording of a fixed screen region; pause/resume and configurable frame rate and resolution (video only, no system or microphone audio) |
+| Local OCR | Extract editable text using installed Windows OCR language components |
+| Image editor | Freehand, lines, arrows, rectangles, ellipses, cropping, arbitrary-angle rotation and undo/redo; opens local PNG, JPEG and BMP files |
+| View controls | Mouse-centered zoom, panning and optional clickable minimap |
+| Editable text | On-canvas entry, repositioning, resizing, rotation, font and color adjustments; flattened on export |
+| Rotation | Live preview, 45° magnetic detents, Shift bypass and 0.1° numeric precision |
+| System tray | Configurable global hotkeys and independent settings window |
 
-### v1.2 — Image editing preview
+## Getting started
 
-- Open the editor from a screenshot selection (Edit / E) or the tray menu to edit a local image.
-- Draw annotations with adjustable colors and stroke width; place text directly on the image.
-- Rotate by 90° or a custom angle, crop, undo/redo, copy, save, or save as PNG. Free rotation preserves transparent corners and expands the canvas.
-- Keep the existing quick capture, OCR, and recording workflow intact; no additional third-party dependencies.
-- Editor tests: 56 checks passed. Previous capture, OCR, and MP4 regression tests passed with native hotkey registration skipped because Ctrl+Alt+T was already occupied on the test desktop. Manual desktop and clipboard verification remain pending.
+1. Download the EXE and run it. The settings window appears on first launch.
+2. Default shortcuts: Ctrl+] for screenshots, Ctrl+[ for recording, Ctrl+Alt+T for OCR.
+3. Select a screenshot region and press E or click Edit to open the image editor. To edit a local image, use the tray menu.
+4. When upgrading or switching between builds, exit the running version from its tray menu first.
 
-### v1.1
+**Requirements:** Windows 10/11 x64 and .NET Framework 4.8; Windows Media Foundation for recording and installed Windows OCR language components for OCR. The current app interface is primarily Chinese. No separate installer is required.
 
-- Refined the application interface and interaction experience.
-- Improved region-selection behavior, including window alignment and edge snapping.
-- Expanded settings for capture, recording, OCR, and shortcut behavior.
-- Continued refinement of the lightweight, system-tray-based workflow.
+Captured content is processed locally by the app. System cloud-clipboard and synchronized-folder behavior depends on your Windows settings.
 
-### v1.0 — Initial release
+See the bundled version-specific usage guide for details. The [Chinese usage guide in this repository](使用说明.txt) describes the v1.2 source snapshot.
 
-- Established the core Windows screen-capture and recording workflow.
-- Introduced region selection and window-aware capture interactions.
-- Added OCR text extraction using Windows language components.
-- Provided configurable settings and keyboard-driven actions.
+## Release highlights and development
 
-For the detailed change history, see [CHANGELOG.md](CHANGELOG.md). Previous v1.0 and v1.1 source snapshots remain in the commit history and their distribution packages remain available in this repository.
+### v1.2.2 — Rotation detents
+
+- Magnetic 45° steps with a wider release threshold to prevent oscillation near a detent.
+- Shift temporarily bypasses snapping; direct numeric input remains precise.
+- Live preview and automatic application on release, with the slider resetting to zero for the next relative adjustment.
+
+### v1.2.1 — Image editor refinements
+
+- Cursor-anchored wheel zoom, pan and optional minimap.
+- Editable text with on-canvas input, position, size, angle, font and color controls.
+- Unified filled arrow outline to address disappearing arrowheads.
+- Memory-bounded undo checkpoints and incremental redo.
+
+### Independent Beta builds
+
+DeepSeek-assisted v1.1beta and v1.2beta explore alternative editor implementations. The latter includes zoom/pan, a minimap toggle, live rotation, and editable text movement/resizing. It flattens existing text on geometric transformations, while the mainline retains editable text after supported transformations. Beta features and test coverage differ from the mainline.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+
+## Build and test
+
+Extract the matching uploaded Release ZIP. On a compatible Windows x64 desktop, run:
+
+```bat
+src\build.cmd
+src\build.cmd editor-test
+checks\EditorTest.exe
+```
+
+The mainline v1.2.2 editor suite passed 109 checks on the developer's local Windows desktop. v1.2beta reports 147 checks from its separate test suite (use its packaged build/test instructions). These counts measure different coverage and are not a quality ranking. Native hotkey registration was skipped in earlier regression testing when shortcuts were occupied; multi-monitor, high-DPI and large-image performance require more real-world validation.
 
 ## Roadmap
 
-Planned improvements include:
+- GIF screen recording and local video-to-GIF conversion.
+- OCR text translation; evaluate offline and optional online workflows.
+- Code review, performance improvements, multi-monitor/high-DPI compatibility.
+- Localization and cross-platform feasibility.
 
-- GIF screen recording.
-- Video-to-GIF conversion.
-- OCR text translation, with consideration for offline and online workflows.
-- More flexible keyboard shortcut configuration.
-- Further image-editor refinement, usability, and performance improvements.
-
-The roadmap is subject to change as development and testing progress. Planned features are not included in the current releases unless explicitly stated.
+Planned items are not current features, and the roadmap may change.
 
 ## Contributing
 
-Feedback, bug reports, feature suggestions, and contributions are welcome. If you encounter an issue or have an idea, please open a [GitHub Issue](https://github.com/7575521/QingFrame/issues).
-
-Before contributing code, please discuss substantial changes through an issue so that proposed work can be coordinated.
+Bug reports, feature suggestions and contributions are welcome. Open a [GitHub Issue](https://github.com/7575521/QingFrame/issues) with your version, Windows environment and steps to reproduce. Please discuss substantial code changes before implementing them.
 
 ## License
 
-QingFrame is licensed under the [MIT License](LICENSE). You are free to use, modify, and distribute the project in accordance with the license terms. Please note that third-party dependencies may have their own licenses.
+Licensed under the [MIT License](LICENSE).
 
 ## A note from the developer
 
-QingFrame began as a personal project driven by curiosity and the desire to build something useful. It is also a learning journey: exploring software development, improving through iteration, and sharing the results with the open-source community.
+QingFrame began as a personal project driven by curiosity and the desire to build something useful. The project maintainer leads its development, with GPT and DeepSeek assisting in separate implementations and tests.
 
 **Built with curiosity, inspired by open source, and developed with the help of AI.**
 
