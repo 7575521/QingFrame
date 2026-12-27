@@ -11,8 +11,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("轻帧")]
 [assembly: AssemblyProduct("轻帧 · 屏幕捕捉工具")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.2.0")]
+[assembly: AssemblyFileVersion("1.2.2.0")]
 namespace QingFrame {
 internal static class Program {
     internal static readonly int Wake=Desktop.RegisterWindowMessage("QingFrame.OpenSettings.4BFE8636.1");
@@ -150,7 +150,7 @@ internal sealed class Host:Form {
         if(action==Job.Read){Recognize(selection);return;}
         using(selection){
             if(action==Job.Edit){
-                using(var editor=new ImageEditor(selection,(owner,b,copy,save)=>Export(owner,b,true,copy,save))) {
+                using(var editor=new ImageEditor(selection,(owner,b,copy,save)=>Export(owner,b,true,copy,save),options.EditorMiniMap)) {
                     if(editor.ShowDialog()!=DialogResult.OK&&restore){picking=false;OpenSettings();}
                 }
             }else Export(null,selection,radius>0,action==Job.Copy,saveAs);
@@ -178,10 +178,10 @@ internal sealed class Host:Form {
             try{
                 using(var d=new OpenFileDialog{Filter="图片 (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp",Multiselect=false,CheckFileExists=true}){
                     if(d.ShowDialog()!=DialogResult.OK)return;
-                    Bitmap image;
+                    ImageEditor editor;
                     // Release the original file before the editor opens (including Save As to its path).
-                    using(var loaded=new Bitmap(d.FileName))image=ImageDocument.Clone(loaded);
-                    using(image)using(var editor=new ImageEditor(image,(owner,b,copy,save)=>Export(owner,b,true,copy,save)))editor.ShowDialog();
+                    using(var loaded=new Bitmap(d.FileName))editor=new ImageEditor(loaded,(owner,b,copy,save)=>Export(owner,b,true,copy,save),options.EditorMiniMap);
+                    using(editor)editor.ShowDialog();
                 }
             }catch(Exception ex){Ui.Error("打开图片失败\r\n"+ex.Message);}
             finally{picking=false;RefreshMenu();}

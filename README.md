@@ -28,7 +28,7 @@ The v1.2.2 executable is just 133,120 bytes. It uses Windows' existing .NET Fram
 
 The Beta builds are parallel experiments, not required upgrades. For everyday use, choose v1.2.2. All builds remain early-stage and unsigned.
 
-**Important: source availability.** The repository's `main` source tree and the v1.2.1, v1.2.2 and Beta tags currently point to the v1.2 source snapshot. For the matching source, tests and usage guide, download the version-specific ZIP uploaded as a Release asset (such as QingFrame-1.2.2.zip), not GitHub's automatically generated Source code archives. Mainline source synchronization is pending.
+**Important: source availability.** The repository's `main` source tree now matches v1.2.2. The existing v1.2.1, v1.2.2 and Beta release tags still point to the earlier v1.2 snapshot; they have been preserved for historical integrity. For the exact source and tests of any published build, use its manually uploaded Release ZIP rather than GitHub's automatically generated tag archives.
 
 Historical distribution packages remain under [downloads/](downloads/). Their checksums are available in [SHA256SUMS.txt](downloads/SHA256SUMS.txt); GitHub also displays SHA-256 digests for the uploaded Release assets.
 
@@ -56,7 +56,7 @@ Historical distribution packages remain under [downloads/](downloads/). Their ch
 
 Captured content is processed locally by the app. System cloud-clipboard and synchronized-folder behavior depends on your Windows settings.
 
-See the bundled version-specific usage guide for details. The [Chinese usage guide in this repository](使用说明.txt) describes the v1.2 source snapshot.
+See the bundled version-specific usage guide for details. The [Chinese usage guide in this repository](使用说明.txt) describes the v1.2.2 mainline.
 
 ## Release highlights and development
 
@@ -81,7 +81,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## Build and test
 
-Extract the matching uploaded Release ZIP. On a compatible Windows x64 desktop, run:
+Clone the repository's `main` branch for v1.2.2, or extract the matching uploaded Release ZIP. On a compatible Windows x64 desktop, run:
 
 ```bat
 src\build.cmd

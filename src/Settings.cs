@@ -9,7 +9,7 @@ namespace QingFrame {
 internal sealed class Settings:Form {
     TextBox folder;
     HotField[] fields=new HotField[3];
-    Switch snap,autoSave,cursor;
+    Switch snap,autoSave,cursor,miniMap;
     ComboBox rate,size,language;
     string[] tags=new string[0];
     Func<Options,string> commit;
@@ -17,9 +17,9 @@ internal sealed class Settings:Form {
     float zoom=1;
     public Settings(Options o,Func<Options,string> save,Action<Mode> begin,Action<bool> editing){
         commit=save;
-        Text="轻帧 1.2  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
+        Text="轻帧 1.2.2  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-        AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(712,577);
+        AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(712,610);
         Ui.Label(this,"轻帧",78,17,132,32,Ui.Title,Ui.Ink);
         Ui.Label(this,"屏幕捕捉工具",79,47,158,24,Ui.Tiny,Ui.Sub);
         Ui.Button(this,"截图",341,25,100,40,()=>begin(Mode.Shot),1,"\uE722");
@@ -49,30 +49,31 @@ internal sealed class Settings:Form {
         language=Box(472,"识别语言",new[]{tags.Length==0?"缺少 OCR 语言包":"自动（中文优先）"}.Concat(tags).ToArray());
         language.Enabled=tags.Length!=0;
         snap=Toggle(44,"自动对齐窗口");autoSave=Toggle(258,"复制时也保存");cursor=Toggle(472,"录屏包含鼠标");
-        note=Ui.Label(this,"关闭窗口后驻留托盘，双击图标打开设置。",24,519,335,37,Ui.Tiny,Ui.Sub);
-        Ui.Button(this,"恢复默认",362,520,101,38,()=>SetValues(new Options()),0);
-        var cancel=Ui.Button(this,"取消",470,520,83,38,Close,0);
+        miniMap=Toggle(44,"\u7f16\u8f91\u5668\u9e1f\u77b0\u56fe",480);
+        note=Ui.Label(this,"关闭窗口后驻留托盘，双击图标打开设置。",24,552,335,37,Ui.Tiny,Ui.Sub);
+        Ui.Button(this,"恢复默认",362,553,101,38,()=>SetValues(new Options()),0);
+        var cancel=Ui.Button(this,"取消",470,553,83,38,Close,0);
         CancelButton=cancel;
-        var ok=Ui.Button(this,"保存设置",562,520,126,38,Apply,1);
+        var ok=Ui.Button(this,"保存设置",562,553,126,38,Apply,1);
         AcceptButton=ok;ok.TabIndex=0;ActiveControl=ok;
         SetValues(o);
-        using(var g=CreateGraphics()) zoom=Math.Min(g.DpiX/96f,Math.Min((Screen.FromControl(this).WorkingArea.Height-64)/577f,(Screen.FromControl(this).WorkingArea.Width-24)/712f));
+        using(var g=CreateGraphics()) zoom=Math.Min(g.DpiX/96f,Math.Min((Screen.FromControl(this).WorkingArea.Height-64)/610f,(Screen.FromControl(this).WorkingArea.Width-24)/712f));
         if(zoom>1.01f)Scale(new SizeF(zoom,zoom));else zoom=1;
     }
     ComboBox Box(int x,string desc,string[] items){
         var combo=new ComboBox(){Bounds=new Rectangle(x,378,194,30),DropDownStyle=ComboBoxStyle.DropDownList,Font=Ui.Body,AccessibleName=desc};
         combo.Items.AddRange(items);Controls.Add(combo);return combo;
     }
-    Switch Toggle(int x,string title){
-        var sw=new Switch{Location=new Point(x+148,444),AccessibleName=title,Text=""};
+    Switch Toggle(int x,string title,int y=444){
+        var sw=new Switch{Location=new Point(x+148,y),AccessibleName=title,Text=""};
         Controls.Add(sw);
-        var label=Ui.Label(this,title,x,441,140,32,Ui.Body,Ui.Ink);
+        var label=Ui.Label(this,title,x,y-3,140,32,Ui.Body,Ui.Ink);
         label.Cursor=Cursors.Hand;label.Click+=delegate{sw.Checked=!sw.Checked;};return sw;
     }
     void SetValues(Options o){
         for(int i=0;i<3;i++){fields[i].Binding=o.KeysUsed[i];fields[i].Invalidate();}
         folder.Text=o.Folder;rate.SelectedItem=o.Rate+" fps";size.SelectedItem=o.Limit+"p";language.SelectedIndex=Array.IndexOf(tags,o.Language)+1;
-        cursor.Checked=o.Pointer;autoSave.Checked=o.AutoSave;snap.Checked=o.Snap;
+        cursor.Checked=o.Pointer;autoSave.Checked=o.AutoSave;snap.Checked=o.Snap;miniMap.Checked=o.EditorMiniMap;
     }
     void Browse(){
         using(var dialog=new FolderBrowserDialog{SelectedPath=folder.Text,Description="选择截图、视频和文字的默认保存位置"}){
@@ -84,7 +85,7 @@ internal sealed class Settings:Form {
             string path=folder.Text.Trim();
             if(!Path.IsPathRooted(path) || path.Length<3)throw new Exception("请选择完整的保存目录。");
             var o=new Options{Folder=Path.GetFullPath(path),KeysUsed=fields.Select(f=>f.Binding).ToArray(),Snap=snap.Checked,
-                AutoSave=autoSave.Checked,Pointer=cursor.Checked,Rate=new[]{10,15,20,25,30}[rate.SelectedIndex],
+                AutoSave=autoSave.Checked,Pointer=cursor.Checked,EditorMiniMap=miniMap.Checked,Rate=new[]{10,15,20,25,30}[rate.SelectedIndex],
                 Limit=new[]{720,1080,1440}[size.SelectedIndex],Language=language.SelectedIndex>0?tags[language.SelectedIndex-1]:""};
             if(o.KeysUsed.Any(k=>!Options.Valid(k)))throw new Exception("请使用 Ctrl 或 Alt 加字符键。");
             var variants=o.KeysUsed.SelectMany(Options.Variants).ToArray();
@@ -98,7 +99,7 @@ internal sealed class Settings:Form {
         base.OnPaintBackground(e);
         var g=e.Graphics;var s=g.Save();g.ScaleTransform(zoom,zoom);
         Ui.Round(g,new Rectangle(24,90,663,139),13,Color.White,Ui.Border);
-        Ui.Round(g,new Rectangle(24,243,663,253),13,Color.White,Ui.Border);
+        Ui.Round(g,new Rectangle(24,243,663,286),13,Color.White,Ui.Border);
         using(var p=new Pen(Ui.Border))g.DrawLine(p,44,425,666,425);
         g.DrawIcon(Ui.Logo,new Rectangle(24,23,44,44));g.Restore(s);
     }

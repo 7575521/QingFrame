@@ -56,7 +56,7 @@ Release: [v1.2.1](https://github.com/7575521/QingFrame/releases/tag/v1.2.1).
 
 The Beta builds are independent experiments, not a replacement for the recommended mainline release. Test suites differ in scope.
 
-> Source snapshot notice: main and the new release tags currently retain the v1.2 source snapshot. Use each version's manually uploaded full ZIP for matching source, tests, and instructions instead of the automatic GitHub source archives.
+> Source snapshot notice: main now matches the v1.2.2 release package. Existing release tags are unchanged and the v1.2.1, v1.2.2 and Beta tags still point to the earlier v1.2 source snapshot. Use each version's manually uploaded full ZIP for matching source, tests, and instructions instead of the automatic GitHub tag archives.
 
 ## [1.2.0] - 2026-12-27 (repository preview)
 
