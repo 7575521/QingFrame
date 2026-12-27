@@ -8,6 +8,56 @@ This project follows a lightweight versioning convention:
 - **MINOR** — new features and notable improvements.
 - **PATCH** — bug fixes and small refinements.
 
+## [1.2.2] - 2026-12-27 (mainline release)
+
+### Added
+- Magnetic rotation slider detents every 45° (including negative angles and zero). Separate entry and release thresholds provide a stable, tactile snap.
+- Shift bypasses detents during dragging; numeric angle entry retains 0.1° precision.
+
+### Improved
+- Rotation remains non-destructive during preview, commits on release, and resets the relative slider angle.
+- Single executable size: 130 KiB (133,120 bytes), with no added third-party dependency.
+
+### Validation
+- 109 editor checks passed locally, including detent logic and simulated mouse interaction, plus the prior editor regression suite. Real-world detent feel and cross-DPI behavior still require feedback.
+
+Release: [v1.2.2](https://github.com/7575521/QingFrame/releases/tag/v1.2.2).
+
+## [1.2.1] - 2026-12-27 (mainline release)
+
+### Added
+- Mouse-centered wheel zoom, panning via Move, Space or middle mouse, and fit-to-window.
+- Optional clickable minimap, configurable in Settings.
+- Editable on-canvas text objects with position, size, angle, font and color controls. Text is flattened for image export.
+- Real-time rotation preview with automatic application; direct numeric rotation entry remains available.
+
+### Fixed and improved
+- Replaced separately drawn arrow shaft and head with a unified filled outline. The original intermittent arrowhead issue was confirmed resolved in the maintainer's reported usage.
+- Memory-bounded history checkpoints and incremental redo.
+- Text coordinates and clipping are updated during supported image transformations.
+
+### Validation
+- 93 editor checks passed locally, including 16 arrow directions, viewport behavior, text operations, layout and export. Existing screenshot, OCR and MP4 regression checks passed with occupied native hotkeys skipped. Multi-monitor, high-DPI and large-image validation remain pending.
+
+Release: [v1.2.1](https://github.com/7575521/QingFrame/releases/tag/v1.2.1).
+
+## Experimental releases (parallel DeepSeek-assisted implementations)
+
+### v1.2beta - 2026-12-27
+- Independently implemented cursor-anchored zoom, pan, minimap, live rotation, unified arrow geometry, and editable text placement, movement, sizing, editing and deletion.
+- Existing text is flattened before rotation or cropping; undo can restore its editable state. Text rotation and font selection are not included in this experimental version.
+- Independent test report: 147 editor checks passed, with screenshot/OCR/MP4 regression checks passed after skipping occupied native hotkeys.
+- [Release and matching package](https://github.com/7575521/QingFrame/releases/tag/v1.2beta).
+
+### v1.1beta - 2026-12-27
+- Independent annotation, crop and rotation editor implementation with checkpoint-based undo/redo.
+- Independent test report: 76 editor checks passed; existing regression checks passed with native hotkey registration skipped.
+- [Release and matching package](https://github.com/7575521/QingFrame/releases/tag/v1.1beta).
+
+The Beta builds are independent experiments, not a replacement for the recommended mainline release. Test suites differ in scope.
+
+> Source snapshot notice: main and the new release tags currently retain the v1.2 source snapshot. Use each version's manually uploaded full ZIP for matching source, tests, and instructions instead of the automatic GitHub source archives.
+
 ## [1.2.0] - 2026-12-27 (repository preview)
 
 ### Added
