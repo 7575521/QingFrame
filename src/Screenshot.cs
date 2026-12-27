@@ -33,6 +33,9 @@ internal static class Screenshot {
     static void Apply(Bitmap b,int x,int y,int alpha){b.SetPixel(x,y,Color.FromArgb(alpha,b.GetPixel(x,y)));}
     public static void Copy(Bitmap b,int radius){
         if(radius==0){Clipboard.SetImage(b);return;}
+        CopyPng(b);
+    }
+    public static void CopyPng(Bitmap b){
         using(var png=new MemoryStream()){
             b.Save(png,ImageFormat.Png);png.Position=0;
             var data=new DataObject();data.SetData("PNG",false,png);data.SetImage(b);

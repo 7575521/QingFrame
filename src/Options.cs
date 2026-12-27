@@ -84,5 +84,5 @@ public sealed class Options {
     }
 }
 internal enum Mode {Shot,Video,Text}
-internal enum Job {Copy,Save,Read,Record,Full,Cancel}
+internal enum Job {Copy,Save,Read,Record,Full,Cancel,Edit}
 }

@@ -14,7 +14,7 @@ internal sealed class Selection:Form {
     readonly Mode mode;
     readonly Job[] actions;
     readonly string[] names;
-    readonly int[] widths={116,84,102,105,68,44};
+    readonly int[] widths={108,76,76,94,94,62,44};
     Rectangle selected,start,anchor;
     Point down,mouse;
     bool fixedArea,dragged,moving;
@@ -34,10 +34,10 @@ internal sealed class Selection:Form {
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;ShowInTaskbar=false;TopMost=true;
         AutoScaleMode=AutoScaleMode.None;Bounds=rect;Cursor=Cursors.Cross;KeyPreview=true;DoubleBuffered=true;Text="轻帧 · 选择画面";
         SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.Opaque|ControlStyles.UserPaint,true);
-        actions=mode==Mode.Video?new[]{Job.Record,Job.Copy,Job.Save,Job.Read,Job.Full,Job.Cancel}:
-            mode==Mode.Text?new[]{Job.Read,Job.Copy,Job.Save,Job.Record,Job.Full,Job.Cancel}:
-            new[]{Job.Copy,Job.Save,Job.Read,Job.Record,Job.Full,Job.Cancel};
-        names=Array.ConvertAll(actions,j=>j==Job.Copy?"复制":j==Job.Save?"保存":j==Job.Read?"提取文字":j==Job.Record?"开始录屏":j==Job.Full?"全屏":"×");
+        actions=mode==Mode.Video?new[]{Job.Record,Job.Copy,Job.Save,Job.Edit,Job.Read,Job.Full,Job.Cancel}:
+            mode==Mode.Text?new[]{Job.Read,Job.Copy,Job.Save,Job.Edit,Job.Record,Job.Full,Job.Cancel}:
+            new[]{Job.Copy,Job.Save,Job.Edit,Job.Read,Job.Record,Job.Full,Job.Cancel};
+        names=Array.ConvertAll(actions,j=>j==Job.Copy?"复制":j==Job.Save?"保存":j==Job.Edit?"编辑":j==Job.Read?"提取文字":j==Job.Record?"开始录屏":j==Job.Full?"全屏":"×");
         names[0]+="  ↵";
         mouse=new Point(Cursor.Position.X-screen.Left,Cursor.Position.Y-screen.Top);
         selected=WindowAt(mouse);
@@ -109,6 +109,7 @@ internal sealed class Selection:Form {
         if(code==Keys.Enter){Finish(actions[0]);return true;}
         if(code==Keys.S){SaveAs=(keyData&Keys.Control)!=0;Finish(Job.Save);return true;}
         if(code==Keys.C){Finish(Job.Copy);return true;}
+        if(code==Keys.E){Finish(Job.Edit);return true;}
         if(code==Keys.T){Finish(Job.Read);return true;}
         if(code==Keys.R){Finish(Job.Record);return true;}
         if(fixedArea && code>=Keys.Left && code<=Keys.Down){
@@ -213,7 +214,7 @@ internal sealed class Selection:Form {
             for(int i=0;i<actions.Length;i++){
                 var item=new Rectangle(x,b.Top+6,widths[i]-2,35);
                 if(i==0||hover==i)Ui.Round(g,item,6,i==0?(hover==i?Color.White:Accent):Color.FromArgb(62,79,107));
-                Ui.Text(g,names[i],i==5?Ui.Title:Ui.Bold,i==0?Ui.Night:Color.White,item,true);x+=widths[i];
+                Ui.Text(g,names[i],actions[i]==Job.Cancel?Ui.Title:Ui.Bold,i==0?Ui.Night:Color.White,item,true);x+=widths[i];
             }
             if(Corners){
                 var s=Slider();int track=s.Y+9,thumb=s.Left+(int)(s.Width*Radius/(double)Math.Max(1,MaxRadius));

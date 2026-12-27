@@ -6,13 +6,14 @@
 
 QingFrame (轻帧) is a lightweight Windows desktop utility that brings screen capture, screen recording, region selection, and local OCR text extraction into one convenient workflow.
 
-> **Project status:** Early development. v1.1 is the latest published build. v1.2 is planned.
+> **Project status:** Early development. v1.2 is the latest repository preview build. Full desktop acceptance testing is ongoing.
 
 ## Downloads
 
 | Version | Windows x64 executable | Full ZIP (source + executable) |
 |---|---|---|
-| **[v1.1 — latest](https://github.com/7575521/QingFrame/tree/main/downloads/v1.1)** | [EXE](downloads/v1.1/QingFrame-1.1.exe) | [ZIP](downloads/v1.1/QingFrame-1.1.zip) |
+| **[v1.2 — latest preview](https://github.com/7575521/QingFrame/tree/main/downloads/v1.2)** | [EXE](downloads/v1.2/QingFrame-1.2.exe) | [ZIP](downloads/v1.2/QingFrame-1.2.zip) |
+| [v1.1](https://github.com/7575521/QingFrame/tree/main/downloads/v1.1) | [EXE](downloads/v1.1/QingFrame-1.1.exe) | [ZIP](downloads/v1.1/QingFrame-1.1.zip) |
 | [v1.0](https://github.com/7575521/QingFrame/tree/main/downloads/v1.0) | [EXE](downloads/v1.0/QingFrame.exe) | [ZIP](downloads/v1.0/QingFrame-1.0.zip) |
 
 For tagged releases and release notes, visit **[GitHub Releases](https://github.com/7575521/QingFrame/releases)**.
@@ -26,6 +27,7 @@ The original packages are archived under `downloads/`. These are unsigned early 
 ## Features
 
 - **Screenshot capture** — Capture screen content and save or copy the selected region.
+- **Image editor** — Annotate screenshots or local PNG/JPEG/BMP images with freehand strokes, lines, arrows, rectangles, ellipses, and text; rotate freely, crop, undo or redo, and export PNG.
 - **Screen recording** — Record on-screen activity and save it as an MP4 video.
 - **Flexible region selection** — Select, resize, and adjust a capture region.
 - **Window alignment** — Snap the selection to application windows and nearby edges.
@@ -38,7 +40,15 @@ Feature availability and implementation details may differ between versions. Con
 
 ## Version highlights
 
-### v1.1 — Latest
+### v1.2 — Image editing preview
+
+- Open the editor from a screenshot selection (Edit / E) or the tray menu to edit a local image.
+- Draw annotations with adjustable colors and stroke width; place text directly on the image.
+- Rotate by 90° or a custom angle, crop, undo/redo, copy, save, or save as PNG. Free rotation preserves transparent corners and expands the canvas.
+- Keep the existing quick capture, OCR, and recording workflow intact; no additional third-party dependencies.
+- Editor tests: 56 checks passed. Previous capture, OCR, and MP4 regression tests passed with native hotkey registration skipped because Ctrl+Alt+T was already occupied on the test desktop. Manual desktop and clipboard verification remain pending.
+
+### v1.1
 
 - Refined the application interface and interaction experience.
 - Improved region-selection behavior, including window alignment and edge snapping.
@@ -52,18 +62,17 @@ Feature availability and implementation details may differ between versions. Con
 - Added OCR text extraction using Windows language components.
 - Provided configurable settings and keyboard-driven actions.
 
-For the detailed change history, see [CHANGELOG.md](CHANGELOG.md). The original v1.0 and v1.1 source snapshots and distribution packages are preserved in this repository.
+For the detailed change history, see [CHANGELOG.md](CHANGELOG.md). Previous v1.0 and v1.1 source snapshots remain in the commit history and their distribution packages remain available in this repository.
 
 ## Roadmap
 
 Planned improvements include:
 
-- Screenshot annotation tools.
 - GIF screen recording.
 - Video-to-GIF conversion.
 - OCR text translation, with consideration for offline and online workflows.
 - More flexible keyboard shortcut configuration.
-- Further interface, usability, and performance improvements.
+- Further image-editor refinement, usability, and performance improvements.
 
 The roadmap is subject to change as development and testing progress. Planned features are not included in the current releases unless explicitly stated.
 

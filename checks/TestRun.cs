@@ -39,12 +39,13 @@ internal static class TestRun {
         }
     }
  }
- [STAThread] public static int Main(){
+ [STAThread] public static int Main(string[] args){
     Console.OutputEncoding=System.Text.Encoding.UTF8;
     try {
         Program.Initialize();Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         var o=new Options{Folder=Path.GetFullPath("results")};
-        TestKeys(o);
+        if(!args.Contains("--skip-hotkeys"))TestKeys(o);
+        else Console.WriteLine("SKIP native hotkey registration (already occupied)");
         int ctrl=(int)Keys.Control;
         foreach(int c in new[]{186,187,188,189,190,191,192,219,220,221,222})Check(Options.Valid(ctrl|c),"punctuation "+Options.Display(ctrl|c));
         foreach(int c in new[]{27,20,112,123,135})Check(!Options.Valid(ctrl|c),"reject noncharacter "+c);

@@ -11,8 +11,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("轻帧")]
 [assembly: AssemblyProduct("轻帧 · 屏幕捕捉工具")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 namespace QingFrame {
 internal static class Program {
     internal static readonly int Wake=Desktop.RegisterWindowMessage("QingFrame.OpenSettings.4BFE8636.1");
@@ -38,6 +38,7 @@ internal sealed class Host:Form {
     Settings settings;
     Recording recording;
     ToolStripMenuItem[] items=new ToolStripMenuItem[3];
+    ToolStripMenuItem editFileItem;
     bool picking,closing,editing,quitAfterRecording;
     string warning;
     const int First=3210;
@@ -52,6 +53,7 @@ internal sealed class Host:Form {
             items[i].Click+=(s,e)=>Schedule(kind);menu.Items.Add(items[i]);
         }
         menu.Items.Add(new ToolStripSeparator());
+        editFileItem=new ToolStripMenuItem("编辑本地图片…");editFileItem.Click+=delegate{OpenImage();};menu.Items.Add(editFileItem);
         menu.Items.Add("打开保存目录",null,(s,e)=>OpenFolder());
         menu.Items.Add("退出轻帧",null,(s,e)=>Quit());
         tray=new NotifyIcon{Icon=Ui.Logo,ContextMenuStrip=menu,Text="轻帧  ·  双击打开设置",Visible=true};
@@ -70,6 +72,7 @@ internal sealed class Host:Form {
             items[i].ShortcutKeyDisplayString=Options.Display(options.KeysUsed[i]);
             items[i].Enabled=recording==null||i==1;
         }
+        editFileItem.Enabled=recording==null&&!picking;
         tray.Text=recording!=null?"轻帧  ·  正在录屏，右键可停止":"轻帧  ·  双击打开设置";
     }
     void Unbind(){for(int i=0;i<6;i++)Desktop.UnregisterHotKey(Handle,First+i);}
@@ -146,20 +149,43 @@ internal sealed class Host:Form {
         if(action==Job.Record){StartVideo(area);return;}
         if(action==Job.Read){Recognize(selection);return;}
         using(selection){
-            bool copy=action==Job.Copy;
-            if(copy)Screenshot.Copy(selection,radius);
-            if(!copy||options.AutoSave){
-                string path=options.NewPath(".png");
-                if(saveAs){
-                    using(var d=new SaveFileDialog{Filter="PNG 图片 (*.png)|*.png",InitialDirectory=options.Folder,FileName=Path.GetFileName(path)}){
-                        if(d.ShowDialog()!=DialogResult.OK)return;
-                        path=d.FileName;
-                    }
+            if(action==Job.Edit){
+                using(var editor=new ImageEditor(selection,(owner,b,copy,save)=>Export(owner,b,true,copy,save))) {
+                    if(editor.ShowDialog()!=DialogResult.OK&&restore){picking=false;OpenSettings();}
                 }
-                selection.Save(path,ImageFormat.Png);
-                Tell(copy?"已复制并保存截图":"截图已保存");
-            }else Tell("截图已复制到剪贴板");
+            }else Export(null,selection,radius>0,action==Job.Copy,saveAs);
         }
+    }
+    bool Export(IWin32Window owner,Bitmap image,bool pngClipboard,bool copy,bool saveAs){
+        if(copy){if(pngClipboard)Screenshot.CopyPng(image);else Screenshot.Copy(image,0);}
+        if(!copy||options.AutoSave){
+            string path=options.NewPath(".png");
+            if(saveAs){
+                using(var d=new SaveFileDialog{Filter="PNG 图片 (*.png)|*.png",InitialDirectory=options.Folder,FileName=Path.GetFileName(path)}){
+                    if(d.ShowDialog(owner)!=DialogResult.OK)return false;
+                    path=d.FileName;
+                }
+            }
+            image.Save(path,ImageFormat.Png);
+            Tell(copy?"已复制并保存图片":"图片已保存");
+        }else Tell("图片已复制到剪贴板");
+        return true;
+    }
+    void OpenImage(){
+        if(closing||picking||recording!=null)return;
+        picking=true;menu.Close();Toast.Dismiss();
+        BeginInvoke(new Action(delegate{
+            try{
+                using(var d=new OpenFileDialog{Filter="图片 (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp",Multiselect=false,CheckFileExists=true}){
+                    if(d.ShowDialog()!=DialogResult.OK)return;
+                    Bitmap image;
+                    // Release the original file before the editor opens (including Save As to its path).
+                    using(var loaded=new Bitmap(d.FileName))image=ImageDocument.Clone(loaded);
+                    using(image)using(var editor=new ImageEditor(image,(owner,b,copy,save)=>Export(owner,b,true,copy,save)))editor.ShowDialog();
+                }
+            }catch(Exception ex){Ui.Error("打开图片失败\r\n"+ex.Message);}
+            finally{picking=false;RefreshMenu();}
+        }));
     }
     async void Recognize(Bitmap selection){
         var text=new Readout(options);
