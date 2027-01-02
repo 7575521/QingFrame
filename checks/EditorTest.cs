@@ -229,20 +229,20 @@ internal static class EditorTest {
         }
         var origin=new Point(-500,350);
         var bounds=CaptureAssist.CrossBounds(origin,work);
-        Check(bounds.Width==45&&bounds.Height==45&&bounds.Contains(origin),"crosshair has local 45px repaint bounds");
+        Check(bounds.Width==65&&bounds.Height==65&&bounds.Contains(origin),"crosshair has local 65px fallback repaint bounds");
         var edge=new Point(work.Left,work.Top);
         var edgeBounds=CaptureAssist.CrossBounds(edge,work);
-        Check(work.Contains(edgeBounds)&&edgeBounds.Contains(edge)&&edgeBounds.Width==23&&edgeBounds.Height==23,
+        Check(work.Contains(edgeBounds)&&edgeBounds.Contains(edge)&&edgeBounds.Width==33&&edgeBounds.Height==33,
             "crosshair edge repaint is clipped to monitor");
         Check(CaptureAssist.CrossBounds(new Point(work.Right,work.Top),work).IsEmpty,"crosshair outside monitor is empty");
         using(var bitmap=new Bitmap(160,120,PixelFormat.Format32bppArgb)){
             var cursor=new Point(80,60);var monitor=new Rectangle(Point.Empty,bitmap.Size);
             using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.White);CaptureAssist.DrawCross(g,cursor,monitor);}
             int mint=Ui.Mint.ToArgb(),white=Color.White.ToArgb();
-            Check(bitmap.GetPixel(80,60).ToArgb()==mint&&bitmap.GetPixel(60,60).ToArgb()==mint&&bitmap.GetPixel(100,60).ToArgb()==mint
-                &&bitmap.GetPixel(80,40).ToArgb()==mint&&bitmap.GetPixel(80,80).ToArgb()==mint,"crosshair is centered with four equal 20px arms");
+            Check(bitmap.GetPixel(80,60).ToArgb()==mint&&bitmap.GetPixel(50,60).ToArgb()==mint&&bitmap.GetPixel(110,60).ToArgb()==mint
+                &&bitmap.GetPixel(80,30).ToArgb()==mint&&bitmap.GetPixel(80,90).ToArgb()==mint,"crosshair is centered with four equal 30px arms");
             Check(bitmap.GetPixel(0,60).ToArgb()==white&&bitmap.GetPixel(159,60).ToArgb()==white&&bitmap.GetPixel(80,0).ToArgb()==white
-                &&bitmap.GetPixel(80,119).ToArgb()==white&&bitmap.GetPixel(104,60).ToArgb()==white&&bitmap.GetPixel(80,84).ToArgb()==white,
+                &&bitmap.GetPixel(80,119).ToArgb()==white&&bitmap.GetPixel(114,60).ToArgb()==white&&bitmap.GetPixel(80,94).ToArgb()==white,
                 "crosshair does not extend beyond local neighborhood");
             using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.White);CaptureAssist.DrawCross(g,new Point(31,26),new Rectangle(30,25,100,70));}
             Check(bitmap.GetPixel(31,26).ToArgb()==mint&&bitmap.GetPixel(29,26).ToArgb()==white&&bitmap.GetPixel(31,24).ToArgb()==white,
@@ -293,6 +293,28 @@ internal static class EditorTest {
             }
         }
     }
+    static void NativeCursorTests(){
+        using(var cursor=CaptureCursor.TryCreate()){
+            Check(cursor!=null,"native cursor creation");
+            Check(cursor.Value.HotSpot==new Point(32,32),"native cursor exact center hotspot");
+            var actual=CaptureCursor.RasterSize(cursor.Value);Console.WriteLine("Native raster "+actual+", WinForms system metric "+cursor.Value.Size);Check(actual.Width==65&&actual.Height==65,"native cursor supports 65px raster");using(var p=new Bitmap(90,90,PixelFormat.Format32bppRgb)){using(var g=Graphics.FromImage(p)){g.Clear(Color.White);Check(CaptureCursor.DrawPreview(g,cursor.Value,new Point(5,5)),"native cursor raster drawn");}Check(p.GetPixel(5,5).ToArgb()==Color.White.ToArgb()&&p.GetPixel(37,37).ToArgb()!=Color.White.ToArgb()&&p.GetPixel(8,37).ToArgb()!=Color.White.ToArgb(),"native cursor transparency and long horizontal arm");}
+        }
+        var screen=new Rectangle(0,0,900,650);
+        var region=new Rectangle(60,60,650,480);
+        using(var image=new Bitmap(screen.Width,screen.Height,PixelFormat.Format32bppRgb))
+        using(var form=new Selection(screen,image,new System.Collections.Generic.List<Rectangle>{region},true,Mode.Shot,new Options{CaptureCrosshair=true,CaptureMagnifier=false})){
+            form.TopMost=false;form.Opacity=0;form.Show();Application.DoEvents();
+            var method=typeof(Selection).GetMethod("OnMouseMove",BindingFlags.Instance|BindingFlags.NonPublic);
+            Action<int,int> move=(x,y)=>method.Invoke(form,new object[]{new MouseEventArgs(MouseButtons.None,0,x,y,0)});
+            move(150,150);Application.DoEvents();
+            Check(form.UsesNativeReticle&&form.Cursor.Handle!=Cursors.Cross.Handle,"selection uses native cursor instead of painted cross");
+            int invalidations=0;form.Invalidated+=(sender,e)=>invalidations++;
+            var elapsed=System.Diagnostics.Stopwatch.StartNew();
+            for(int i=0;i<300;i++)move(150+i%300,150+i%120);
+            elapsed.Stop();Console.WriteLine("NATIVE 300 synthetic mouse moves: "+elapsed.Elapsed.TotalMilliseconds.ToString("F2")+" ms, repaint requests="+invalidations);
+            Check(invalidations==0,"stable cross-only mouse sweep requests no screenshot repaint");
+        }
+    }
     static void InlinePreviews(){
         var screen=new Rectangle(0,0,900,650);
         var region=new Rectangle(120,55,500,300);
@@ -301,7 +323,7 @@ internal static class EditorTest {
                 g.Clear(Color.FromArgb(212,223,237));
                 g.FillRectangle(Brushes.White,region);
                 g.FillRectangle(Brushes.MidnightBlue,145,80,450,50);
-                using(var font=new Font("Segoe UI",16))g.DrawString("QingFrame 1.3.1 - synthetic preview",font,Brushes.White,155,91);
+                using(var font=new Font("Segoe UI",16))g.DrawString("QingFrame 1.3.2 - synthetic preview",font,Brushes.White,155,91);
                 for(int i=0;i<9;i++)g.DrawLine(Pens.SteelBlue,155,150+i*18,580,150+i*18);
                 g.DrawRectangle(Pens.Navy,180,174,109,65);
             }
@@ -311,7 +333,7 @@ internal static class EditorTest {
                 Action<string,MouseButtons> send=(name,button)=>typeof(Selection).GetMethod(name,binding).Invoke(form,new object[]{new MouseEventArgs(button,1,290,238,0)});
                 Action<string> render=name=>{
                     using(var preview=new Bitmap(form.Width,form.Height,PixelFormat.Format32bppRgb)){
-                        form.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));preview.Save(name,ImageFormat.Png);
+                        form.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));if(name=="capture-assist-preview.png"&&form.UsesNativeReticle){using(var g=Graphics.FromImage(preview))CaptureCursor.DrawPreview(g,form.Cursor,new Point(290-form.Cursor.HotSpot.X,238-form.Cursor.HotSpot.Y));}preview.Save(name,ImageFormat.Png);
                     }
                 };
                 send("OnMouseMove",MouseButtons.None);render("capture-assist-preview.png");
@@ -325,7 +347,7 @@ internal static class EditorTest {
         Console.OutputEncoding=System.Text.Encoding.UTF8;
         try{
             MarkTests();GeometryTests();NewTests();DetentTests();InlineGeometryTests();
-            if(!args.Contains("--core-only")){UiTests();InlineUiTests();InlinePreviews();}
+            if(!args.Contains("--core-only")){UiTests();InlineUiTests();NativeCursorTests();InlinePreviews();}
             Console.WriteLine("PASS total "+passed);return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}
     }

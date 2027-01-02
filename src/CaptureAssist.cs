@@ -5,14 +5,14 @@ using System.Drawing.Drawing2D;
 namespace QingFrame {
 // All coordinates below are physical screenshot pixels, relative to the frozen desktop.
 internal static class CaptureAssist {
-    internal const int SampleSide=19, Zoom=7, Pad=7, CaptionHeight=24, CrossRadius=20;
+    internal const int SampleSide=19, Zoom=7, Pad=7, CaptionHeight=24, CrossRadius=30;
     internal const int LensWidth=SampleSide*Zoom+Pad*2, LensHeight=LensWidth+CaptionHeight;
     public static Rectangle Sample(Point cursor){return new Rectangle(cursor.X-SampleSide/2,cursor.Y-SampleSide/2,SampleSide,SampleSide);}
     public static Rectangle Lens(Point cursor,Rectangle work){
         if(work.Width<LensWidth||work.Height<LensHeight)return Rectangle.Empty;
-        int x=cursor.X+24,y=cursor.Y+24;
-        if(x+LensWidth>work.Right)x=cursor.X-LensWidth-24;
-        if(y+LensHeight>work.Bottom)y=cursor.Y-LensHeight-24;
+        int gap=CrossRadius+6;int x=cursor.X+gap,y=cursor.Y+gap;
+        if(x+LensWidth>work.Right)x=cursor.X-LensWidth-gap;
+        if(y+LensHeight>work.Bottom)y=cursor.Y-LensHeight-gap;
         return new Rectangle(Desktop.Clamp(x,work.Left,work.Right-LensWidth),Desktop.Clamp(y,work.Top,work.Bottom-LensHeight),LensWidth,LensHeight);
     }
     // Invalidate only the old/new local reticle, including the contrast outline.

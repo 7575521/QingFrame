@@ -19,6 +19,9 @@ internal sealed class Selection:Form {
     readonly Func<IWin32Window,Bitmap,bool,bool,bool> exporter;
     readonly ToolTip tips=new ToolTip{InitialDelay=450,ReshowDelay=100,AutoPopDelay=2500,ShowAlways=true};
     EditorSession editor;
+    CaptureCursor reticle;
+    internal bool UsesNativeReticle{get{return reticle!=null;}}
+    Cursor SelectionCursor{get{return AssistVisible&&config.CaptureCrosshair&&reticle!=null?reticle.Value:Cursors.Cross;}}
     Bitmap readImage;
     public bool EditorExported{get;private set;}
     bool mouseInside=true;
@@ -53,6 +56,7 @@ internal sealed class Selection:Form {
         names[0]+=" (Enter)";
         mouse=new Point(Cursor.Position.X-screen.Left,Cursor.Position.Y-screen.Top);
         selected=WindowAt(mouse);
+        if(AssistEnabled&&config.CaptureCrosshair){reticle=CaptureCursor.TryCreate();Cursor=SelectionCursor;}
     }
     protected override void OnShown(EventArgs e){base.OnShown(e);Bounds=screen;Activate();Desktop.SetForegroundWindow(Handle);Focus();}
     Rectangle WindowAt(Point p){
@@ -118,10 +122,10 @@ internal sealed class Selection:Form {
     }
     void InvalidateAssist(Point p){
         if(!AssistEnabled)return;
-        if(!selected.IsEmpty){Invalidate(DimensionTag(p,true));Invalidate(DimensionTag(p,false));}
-        var m=MonitorAt(p);
-        if(config.CaptureCrosshair){
-            var cross=CaptureAssist.CrossBounds(p,m);if(!cross.IsEmpty)Invalidate(cross);
+        if(config.CaptureMagnifier&&!selected.IsEmpty){Invalidate(DimensionTag(p,true));Invalidate(DimensionTag(p,false));}
+        if(!config.CaptureMagnifier&&reticle!=null)return;
+        if(config.CaptureCrosshair&&reticle==null){
+            var cross=CaptureAssist.CrossBounds(p,MonitorAt(p));if(!cross.IsEmpty)Invalidate(cross);
         }
         if(config.CaptureMagnifier){var lens=CaptureAssist.Lens(p,WorkAt(p));if(!lens.IsEmpty)Invalidate(Rectangle.Inflate(lens,2,2));}
     }
@@ -195,6 +199,7 @@ internal sealed class Selection:Form {
         if(pressed>=0)return;
         down=mouse;start=selected;edge=Edge(mouse);dragged=false;moving=true;Capture=true;
         anchor=WindowAt(mouse);
+        Cursor=SelectionCursor;
         if(edge==0&&fixedArea&&selected.Contains(mouse))edge=16;
         if(edge==0){fixedArea=false;selected=anchor;}
         Invalidate();
@@ -202,10 +207,11 @@ internal sealed class Selection:Form {
     protected override void OnMouseMove(MouseEventArgs e){
         if(editor!=null)return;
         var old=mouse;mouse=e.Location;mouseInside=true;
-        if(AssistVisible){InvalidateAssist(old);InvalidateAssist(mouse);}
+        if(AssistVisible&&old!=mouse){InvalidateAssist(old);InvalidateAssist(mouse);}
         if(sliding){SetRadius(mouse);return;}
         if(!moving){
             if(!fixedArea){
+                if(Cursor!=SelectionCursor)Cursor=SelectionCursor;
                 var w=WindowAt(mouse);
                 if(w!=selected){selected=w;Invalidate();}return;
             }
@@ -215,6 +221,7 @@ internal sealed class Selection:Form {
                 (k&3)!=0?Cursors.SizeWE:k!=0?Cursors.SizeNS:selected.Contains(mouse)?Cursors.SizeAll:Cursors.Cross;
             return;
         }
+        if(Cursor!=SelectionCursor)Cursor=SelectionCursor;
         int dx=e.X-down.X,dy=e.Y-down.Y;
         if(!dragged&&Math.Abs(dx)<3&&Math.Abs(dy)<3)return;
         dragged=true;
@@ -240,6 +247,7 @@ internal sealed class Selection:Form {
         }
         if(!moving)return;
         mouse=e.Location;moving=false;Capture=false;fixedArea=selected.Width>=2&&selected.Height>=2;
+        Cursor=SelectionCursor;
         if(fixedArea&&mode==Mode.Text&&edge==0){Finish(Job.Read);return;}
         if(!fixedArea)selected=WindowAt(e.Location);
         Invalidate();
@@ -278,7 +286,7 @@ internal sealed class Selection:Form {
             }
 
         }
-        if(AssistVisible&&config.CaptureCrosshair)CaptureAssist.DrawCross(g,mouse,MonitorAt(mouse));
+        if(AssistVisible&&config.CaptureCrosshair&&reticle==null)CaptureAssist.DrawCross(g,mouse,MonitorAt(mouse));
         if(fixedArea&&!moving){
             var b=Bar();Ui.Round(g,b,10,Ui.Night);
             int x=b.Left+6;
@@ -315,7 +323,7 @@ internal sealed class Selection:Form {
         base.OnFormClosing(e);
     }
     protected override void Dispose(bool disposing){
-        if(disposing){if(editor!=null){editor.Dispose();editor=null;}if(readImage!=null){readImage.Dispose();readImage=null;}tips.Dispose();}
+        if(disposing){if(editor!=null){editor.Dispose();editor=null;}if(readImage!=null){readImage.Dispose();readImage=null;}tips.Dispose();if(reticle!=null){Cursor=Cursors.Default;reticle.Dispose();reticle=null;}}
         base.Dispose(disposing);
     }
 }
