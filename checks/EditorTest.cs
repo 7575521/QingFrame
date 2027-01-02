@@ -227,6 +227,27 @@ internal static class EditorTest {
             Check(work.Contains(lens)&&!lens.Contains(p),"magnifier inside monitor away from cursor");
             Check(CaptureAssist.Sample(p).Location==new Point(p.X-9,p.Y-9),"sample centered");
         }
+        var origin=new Point(-500,350);
+        var bounds=CaptureAssist.CrossBounds(origin,work);
+        Check(bounds.Width==45&&bounds.Height==45&&bounds.Contains(origin),"crosshair has local 45px repaint bounds");
+        var edge=new Point(work.Left,work.Top);
+        var edgeBounds=CaptureAssist.CrossBounds(edge,work);
+        Check(work.Contains(edgeBounds)&&edgeBounds.Contains(edge)&&edgeBounds.Width==23&&edgeBounds.Height==23,
+            "crosshair edge repaint is clipped to monitor");
+        Check(CaptureAssist.CrossBounds(new Point(work.Right,work.Top),work).IsEmpty,"crosshair outside monitor is empty");
+        using(var bitmap=new Bitmap(160,120,PixelFormat.Format32bppArgb)){
+            var cursor=new Point(80,60);var monitor=new Rectangle(Point.Empty,bitmap.Size);
+            using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.White);CaptureAssist.DrawCross(g,cursor,monitor);}
+            int mint=Ui.Mint.ToArgb(),white=Color.White.ToArgb();
+            Check(bitmap.GetPixel(80,60).ToArgb()==mint&&bitmap.GetPixel(60,60).ToArgb()==mint&&bitmap.GetPixel(100,60).ToArgb()==mint
+                &&bitmap.GetPixel(80,40).ToArgb()==mint&&bitmap.GetPixel(80,80).ToArgb()==mint,"crosshair is centered with four equal 20px arms");
+            Check(bitmap.GetPixel(0,60).ToArgb()==white&&bitmap.GetPixel(159,60).ToArgb()==white&&bitmap.GetPixel(80,0).ToArgb()==white
+                &&bitmap.GetPixel(80,119).ToArgb()==white&&bitmap.GetPixel(104,60).ToArgb()==white&&bitmap.GetPixel(80,84).ToArgb()==white,
+                "crosshair does not extend beyond local neighborhood");
+            using(var g=Graphics.FromImage(bitmap)){g.Clear(Color.White);CaptureAssist.DrawCross(g,new Point(31,26),new Rectangle(30,25,100,70));}
+            Check(bitmap.GetPixel(31,26).ToArgb()==mint&&bitmap.GetPixel(29,26).ToArgb()==white&&bitmap.GetPixel(31,24).ToArgb()==white,
+                "crosshair strokes clip at monitor boundary");
+        }
         var nearTop=new Rectangle(-880,55,500,300);
         var hint=new Rectangle(-772,20,544,42);
         var lensNear=new Rectangle(-760,70,147,171);
@@ -280,7 +301,7 @@ internal static class EditorTest {
                 g.Clear(Color.FromArgb(212,223,237));
                 g.FillRectangle(Brushes.White,region);
                 g.FillRectangle(Brushes.MidnightBlue,145,80,450,50);
-                using(var font=new Font("Segoe UI",16))g.DrawString("QingFrame 1.3 - synthetic preview",font,Brushes.White,155,91);
+                using(var font=new Font("Segoe UI",16))g.DrawString("QingFrame 1.3.1 - synthetic preview",font,Brushes.White,155,91);
                 for(int i=0;i<9;i++)g.DrawLine(Pens.SteelBlue,155,150+i*18,580,150+i*18);
                 g.DrawRectangle(Pens.Navy,180,174,109,65);
             }

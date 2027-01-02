@@ -17,7 +17,7 @@ internal sealed class Settings:Form {
     float zoom=1;
     public Settings(Options o,Func<Options,string> save,Action<Mode> begin,Action<bool> editing){
         commit=save;
-        Text="轻帧 1.3  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
+        Text="轻帧 1.3.1  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(712,610);
         Ui.Label(this,"轻帧",78,17,132,32,Ui.Title,Ui.Ink);

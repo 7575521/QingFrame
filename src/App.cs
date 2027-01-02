@@ -11,8 +11,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("轻帧")]
 [assembly: AssemblyProduct("轻帧 · 屏幕捕捉工具")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 namespace QingFrame {
 internal static class Program {
     internal static readonly int Wake=Desktop.RegisterWindowMessage("QingFrame.OpenSettings.4BFE8636.1");

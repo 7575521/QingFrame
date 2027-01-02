@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 namespace QingFrame {
 // All coordinates below are physical screenshot pixels, relative to the frozen desktop.
 internal static class CaptureAssist {
-    internal const int SampleSide=19, Zoom=7, Pad=7, CaptionHeight=24;
+    internal const int SampleSide=19, Zoom=7, Pad=7, CaptionHeight=24, CrossRadius=20;
     internal const int LensWidth=SampleSide*Zoom+Pad*2, LensHeight=LensWidth+CaptionHeight;
     public static Rectangle Sample(Point cursor){return new Rectangle(cursor.X-SampleSide/2,cursor.Y-SampleSide/2,SampleSide,SampleSide);}
     public static Rectangle Lens(Point cursor,Rectangle work){
@@ -15,14 +15,20 @@ internal static class CaptureAssist {
         if(y+LensHeight>work.Bottom)y=cursor.Y-LensHeight-24;
         return new Rectangle(Desktop.Clamp(x,work.Left,work.Right-LensWidth),Desktop.Clamp(y,work.Top,work.Bottom-LensHeight),LensWidth,LensHeight);
     }
+    // Invalidate only the old/new local reticle, including the contrast outline.
+    public static Rectangle CrossBounds(Point cursor,Rectangle monitor){
+        if(!monitor.Contains(cursor))return Rectangle.Empty;
+        int pad=CrossRadius+2;
+        return Rectangle.Intersect(monitor,new Rectangle(cursor.X-pad,cursor.Y-pad,pad*2+1,pad*2+1));
+    }
     public static void DrawCross(Graphics g,Point cursor,Rectangle monitor){
         if(!monitor.Contains(cursor))return;
         var state=g.Save();g.SetClip(monitor,CombineMode.Intersect);
         // Dark outline + bright one-pixel core remain visible on both light and dark UI.
         using(var outer=new Pen(Color.FromArgb(210,12,22,35),3))using(var inner=new Pen(Ui.Mint,1)){
             foreach(var p in new[]{outer,inner}){
-                g.DrawLine(p,monitor.Left,cursor.Y,monitor.Right-1,cursor.Y);
-                g.DrawLine(p,cursor.X,monitor.Top,cursor.X,monitor.Bottom-1);
+                g.DrawLine(p,cursor.X-CrossRadius,cursor.Y,cursor.X+CrossRadius,cursor.Y);
+                g.DrawLine(p,cursor.X,cursor.Y-CrossRadius,cursor.X,cursor.Y+CrossRadius);
             }
         }g.Restore(state);
     }

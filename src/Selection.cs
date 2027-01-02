@@ -121,7 +121,7 @@ internal sealed class Selection:Form {
         if(!selected.IsEmpty){Invalidate(DimensionTag(p,true));Invalidate(DimensionTag(p,false));}
         var m=MonitorAt(p);
         if(config.CaptureCrosshair){
-            Invalidate(new Rectangle(m.Left,p.Y-2,m.Width,5));Invalidate(new Rectangle(p.X-2,m.Top,5,m.Height));
+            var cross=CaptureAssist.CrossBounds(p,m);if(!cross.IsEmpty)Invalidate(cross);
         }
         if(config.CaptureMagnifier){var lens=CaptureAssist.Lens(p,WorkAt(p));if(!lens.IsEmpty)Invalidate(Rectangle.Inflate(lens,2,2));}
     }
