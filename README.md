@@ -28,11 +28,23 @@ The v1.2.2 executable is just 133,120 bytes. It uses Windows' existing .NET Fram
 
 The Beta builds are parallel experiments, not required upgrades. For everyday use, choose v1.2.2. All builds remain early-stage and unsigned.
 
-**Important: source availability.** The repository's `main` source tree now matches v1.2.2. The existing v1.2.1, v1.2.2 and Beta release tags still point to the earlier v1.2 snapshot; they have been preserved for historical integrity. For the exact source and tests of any published build, use its manually uploaded Release ZIP rather than GitHub's automatically generated tag archives.
+**Important: source availability.** The repository's `main` source tree now matches the locally tested v1.3.2 source; the published download remains v1.2.2 pending new Release asset uploads. The existing v1.2.1, v1.2.2 and Beta release tags still point to the earlier v1.2 snapshot; they have been preserved for historical integrity. For the exact source and tests of any published build, use its manually uploaded Release ZIP rather than GitHub's automatically generated tag archives.
 
 Historical distribution packages remain under [downloads/](downloads/). Their checksums are available in [SHA256SUMS.txt](downloads/SHA256SUMS.txt); GitHub also displays SHA-256 digests for the uploaded Release assets.
 
-## Features (v1.2.2 mainline)
+## v1.3 mainline source snapshots
+
+The three locally built versions below are synchronized to the repository; their EXE/ZIP Release uploads are still pending. The current published download remains v1.2.2.
+
+| Source snapshot | Highlights | Local checks |
+| --- | --- | --- |
+| [v1.3](https://github.com/7575521/QingFrame/commit/0efb98c0df5a5b00082a54db06053990824c624b) | Icon-only inline screenshot editor, optional crosshair/7× magnifier, pixel dimensions | 127 editor + 39 regression |
+| [v1.3.1](https://github.com/7575521/QingFrame/commit/3714893c60e578add8d27af352608a43da595288) | Local 41-pixel crosshair | 133 editor + 39 regression |
+| [v1.3.2](https://github.com/7575521/QingFrame/commit/d202a17c83af9365778aae47bd2a1273a845fe15) | 61-pixel native Windows crosshair, reduced repaint coupling | 140 editor + 39 regression |
+
+The v1.3.2 source builds an unsigned 150 KiB (153,600-byte) EXE. The synthetic crosshair-only test recorded zero screenshot repaint requests in 300 moves; this is not a real-world latency measurement. Actual global hotkeys, multi-monitor and high-DPI validation remain pending. With v1.3 or later, region selection immediately opens the embedded editor.
+
+## Features (published v1.2.2 mainline)
 
 | Tool | Capabilities |
 | --- | --- |
@@ -56,7 +68,7 @@ Historical distribution packages remain under [downloads/](downloads/). Their ch
 
 Captured content is processed locally by the app. System cloud-clipboard and synchronized-folder behavior depends on your Windows settings.
 
-See the bundled version-specific usage guide for details. The [Chinese usage guide in this repository](使用说明.txt) describes the v1.2.2 mainline.
+See the bundled version-specific usage guide for details. The [Chinese usage guide in this repository](使用说明.txt) describes the current v1.3.2 source.
 
 ## Release highlights and development
 
@@ -81,7 +93,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## Build and test
 
-Clone the repository's `main` branch for v1.2.2, or extract the matching uploaded Release ZIP. On a compatible Windows x64 desktop, run:
+Clone the repository's `main` branch for the v1.3.2 source, or extract the matching uploaded Release ZIP for a published build. On a compatible Windows x64 desktop, run:
 
 ```bat
 src\build.cmd

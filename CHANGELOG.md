@@ -8,6 +8,23 @@ This project follows a lightweight versioning convention:
 - **MINOR** — new features and notable improvements.
 - **PATCH** — bug fixes and small refinements.
 
+## [1.3.2] - 2027-01-02 (source snapshot; Release assets pending)
+
+- Windows native cursor, 61-pixel crosshair span with 65×65 bitmap and centered hotspot; software fallback.
+- Independent magnifier positioning and reduced screenshot repaint requests. 300 synthetic moves in a stable selection with only the crosshair enabled requested no screenshot repaint. Real end-to-end latency remains unmeasured.
+- Local validation: 140 editor + 39 regression checks passed; native hotkey registration skipped.
+
+## [1.3.1] - 2027-01-02 (source snapshot; Release assets pending)
+
+- Replaced full-monitor crosshair lines with a local 41-pixel crosshair centered at the mouse pointer.
+- Local validation: 133 editor + 39 regression checks passed.
+
+## [1.3] - 2027-01-02 (source snapshot; Release assets pending)
+
+- Region selection immediately embeds the editing canvas; icon-only grouped toolbar, hover descriptions, and optional crosshair and 7× pixel magnifier.
+- Pixel dimension badge avoids overlap with the mode hint and magnifier; retains editing, transparent PNG, local OCR and MP4.
+- Local validation: 127 editor + 39 regression checks passed; native hotkeys, high-DPI and multi-monitor scenarios still require real-world validation.
+
 ## [1.2.2] - 2026-12-27 (mainline release)
 
 ### Added
@@ -56,7 +73,7 @@ Release: [v1.2.1](https://github.com/7575521/QingFrame/releases/tag/v1.2.1).
 
 The Beta builds are independent experiments, not a replacement for the recommended mainline release. Test suites differ in scope.
 
-> Source snapshot notice: main now matches the v1.2.2 release package. Existing release tags are unchanged and the v1.2.1, v1.2.2 and Beta tags still point to the earlier v1.2 source snapshot. Use each version's manually uploaded full ZIP for matching source, tests, and instructions instead of the automatic GitHub tag archives.
+> Source snapshot notice: main now matches the v1.3.2 local source snapshot; Release uploads for v1.3 through v1.3.2 are pending. Existing release tags are unchanged and the v1.2.1, v1.2.2 and Beta tags still point to the earlier v1.2 source snapshot. Use each version's manually uploaded full ZIP for matching source, tests, and instructions instead of the automatic GitHub tag archives.
 
 ## [1.2.0] - 2026-12-27 (repository preview)
 
