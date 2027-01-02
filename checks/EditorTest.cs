@@ -170,6 +170,7 @@ internal static class EditorTest {
                 f.Show();f.Update();Application.DoEvents();
                 var panels=f.Controls.OfType<FlowLayoutPanel>().ToArray();
                 Check(panels.Length==2&&panels.All(p=>p.Height>=36),"editor toolbars laid out");
+                Check(panels.SelectMany(p=>p.Controls.OfType<Tile>()).All(b=>b.Text==""&&b.VectorIcon.HasValue&&b.AccessibleName.Length>0),"icon only accessible toolbar");
                 var canvas=f.Controls.OfType<EditCanvas>().Single();
                 Check(canvas.Height>100&&canvas.Width>200,"editor canvas has usable space");
                 foreach(var panel in panels)foreach(Control child in panel.Controls)
@@ -177,11 +178,11 @@ internal static class EditorTest {
                 using(var preview=new Bitmap(f.Width,f.Height,PixelFormat.Format32bppRgb)){
                     f.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));preview.Save("editor-preview.png",ImageFormat.Png);
                 }
-                panels.SelectMany(p=>p.Controls.OfType<Tile>()).First(b=>b.Text=="另存为").PerformClick();
+                panels.SelectMany(p=>p.Controls.OfType<Tile>()).First(b=>b.VectorIcon==ToolIcon.SaveAs).PerformClick();
                 Check(!f.IsDisposed&&f.Visible,"cancel export preserves editor");
                 f.ClientSize=new Size(744,520);f.PerformLayout();Application.DoEvents();
                 Check(canvas.Height>100&&panels.All(p=>p.Controls.Cast<Control>().All(c=>c.Right<=p.ClientSize.Width&&c.Bottom<=p.ClientSize.Height)),"narrow toolbar wraps");
-                                var document=(ImageDocument)typeof(ImageEditor).GetField("doc",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);
+                                var document=f.Session.Document;
                 var slider=panels.SelectMany(p=>p.Controls.OfType<TrackBar>()).Single();
                 var magnetic=(DetentTrackBar)slider;
                 var initialSize=document.Image.Size;
@@ -200,7 +201,7 @@ internal static class EditorTest {
                 magnetic.Value=0;
                 var oldSize=document.Image.Size;slider.Value=250;
                 Check(document.Image.Size==oldSize,"rotation slider preview is non-destructive");
-                typeof(ImageEditor).GetMethod("CommitRotation",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(f,null);
+                f.Session.FlushRotation();
                 Check(document.Image.Size!=oldSize&&slider.Value==0,"rotation slider commits and resets");
                 document.Undo();canvas.AfterDocumentChange(true);
                 canvas.NewText();var center=canvas.SelectedText.Center;
@@ -219,11 +220,91 @@ internal static class EditorTest {
             }
         }
     }
+    static void InlineGeometryTests(){
+        var work=new Rectangle(-1000,0,1000,700);
+        foreach(var p in new[]{new Point(-999,0),new Point(-1,699),new Point(-500,350)}){
+            var lens=CaptureAssist.Lens(p,work);
+            Check(work.Contains(lens)&&!lens.Contains(p),"magnifier inside monitor away from cursor");
+            Check(CaptureAssist.Sample(p).Location==new Point(p.X-9,p.Y-9),"sample centered");
+        }
+        var nearTop=new Rectangle(-880,55,500,300);
+        var hint=new Rectangle(-772,20,544,42);
+        var lensNear=new Rectangle(-760,70,147,171);
+        var tag=InlineLayout.SizeTag(nearTop,work,hint,lensNear);
+        Check(work.Contains(tag)&&!tag.IntersectsWith(hint)&&!tag.IntersectsWith(lensNear),"size label avoids hint and lens near top edge");
+        var r=new Rectangle(-900,80,470,210);
+        var bar=InlineLayout.Toolbar(r,work,new Size(800,184));
+        Check(work.Contains(bar)&&!bar.IntersectsWith(r),"inline toolbar outside region");
+        bar=InlineLayout.Toolbar(work,work,new Size(800,184));
+        var canvas=InlineLayout.Canvas(work,bar,work);
+        Check(!canvas.IntersectsWith(bar)&&canvas.Height>0,"fullscreen editor does not cover canvas");
+        using(var raw=new Bitmap(40,40,PixelFormat.Format32bppArgb)){
+            raw.SetPixel(0,0,Color.FromArgb(80,255,0,0));raw.SetPixel(20,20,Color.FromArgb(140,0,255,0));
+            Screenshot.ApplyCorners(raw,12);
+            Check(raw.GetPixel(0,0).A==0&&raw.GetPixel(20,20).A==140,"rounding preserves existing alpha");
+        }
+        var opts=new Options{CaptureCrosshair=true,CaptureMagnifier=false};
+        var serializer=new System.Xml.Serialization.XmlSerializer(typeof(Options));
+        using(var stream=new MemoryStream()){
+            serializer.Serialize(stream,opts);stream.Position=0;var loaded=(Options)serializer.Deserialize(stream);
+            Check(loaded.CaptureCrosshair&&!loaded.CaptureMagnifier,"independent persisted assist switches");
+        }
+    }
+    static void InlineUiTests(){
+        var screen=new Rectangle(0,0,900,650);var region=new Rectangle(60,60,500,300);
+        using(var image=new Bitmap(screen.Width,screen.Height,PixelFormat.Format32bppRgb)){
+            using(var g=Graphics.FromImage(image))g.Clear(Color.White);
+            bool exported=false;Size size=Size.Empty;bool mark=false;
+            using(var form=new Selection(screen,image,new System.Collections.Generic.List<Rectangle>{region},true,Mode.Shot,new Options(),
+                (owner,b,copy,save)=>{exported=copy;size=b.Size;mark=b.GetPixel(50,20).G<100;return false;})){
+                form.CreateControl();var binding=BindingFlags.Instance|BindingFlags.NonPublic;
+                foreach(var eventName in new[]{"OnMouseDown","OnMouseUp"})
+                    typeof(Selection).GetMethod(eventName,binding).Invoke(form,new object[]{new MouseEventArgs(MouseButtons.Left,1,120,100,0)});
+                var session=form.InlineEditor;
+                Check(session!=null&&session.Canvas.Parent==form,"selection immediately embeds editing canvas");
+                Check(form.Controls.OfType<FlowLayoutPanel>().Count()==3,"three inline toolbar rows");
+                Check(form.Controls.OfType<FlowLayoutPanel>().SelectMany(p=>p.Controls.OfType<Tile>()).All(b=>b.Text==""&&b.VectorIcon.HasValue),"inline icon-only buttons");
+                Check(session.Canvas.PictureBounds.Width==region.Width&&session.Canvas.PictureBounds.Height==region.Height,"inline editor starts at native pixels");
+                session.Document.Add(new ImageMark(MarkTool.Line,P(20,20,80,20),Color.Red,4,""));
+                session.HandleKey(Keys.Control|Keys.C);
+                Check(exported&&size==region.Size&&mark&&image.GetPixel(110,80).G==255,"edited export preserves output size and frozen source");
+                Check(!form.EditorExported&&form.InlineEditor!=null,"cancelled export preserves selection/editor");
+            }
+        }
+    }
+    static void InlinePreviews(){
+        var screen=new Rectangle(0,0,900,650);
+        var region=new Rectangle(120,55,500,300);
+        using(var image=new Bitmap(screen.Width,screen.Height,PixelFormat.Format32bppRgb)){
+            using(var g=Graphics.FromImage(image)){
+                g.Clear(Color.FromArgb(212,223,237));
+                g.FillRectangle(Brushes.White,region);
+                g.FillRectangle(Brushes.MidnightBlue,145,80,450,50);
+                using(var font=new Font("Segoe UI",16))g.DrawString("QingFrame 1.3 - synthetic preview",font,Brushes.White,155,91);
+                for(int i=0;i<9;i++)g.DrawLine(Pens.SteelBlue,155,150+i*18,580,150+i*18);
+                g.DrawRectangle(Pens.Navy,180,174,109,65);
+            }
+            using(var form=new Selection(screen,image,new System.Collections.Generic.List<Rectangle>{region},true,Mode.Shot,
+                new Options{CaptureCrosshair=true,CaptureMagnifier=true},(owner,b,copy,save)=>false)){
+                form.TopMost=false;form.Opacity=0;form.Show();Application.DoEvents();var binding=BindingFlags.Instance|BindingFlags.NonPublic;
+                Action<string,MouseButtons> send=(name,button)=>typeof(Selection).GetMethod(name,binding).Invoke(form,new object[]{new MouseEventArgs(button,1,290,238,0)});
+                Action<string> render=name=>{
+                    using(var preview=new Bitmap(form.Width,form.Height,PixelFormat.Format32bppRgb)){
+                        form.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));preview.Save(name,ImageFormat.Png);
+                    }
+                };
+                send("OnMouseMove",MouseButtons.None);render("capture-assist-preview.png");
+                send("OnMouseDown",MouseButtons.Left);send("OnMouseUp",MouseButtons.Left);
+                form.PerformLayout();Application.DoEvents();render("inline-editor-preview.png");
+                Check(form.InlineEditor!=null,"inline synthetic previews rendered");
+            }
+        }
+    }
     [STAThread] public static int Main(string[] args){
         Console.OutputEncoding=System.Text.Encoding.UTF8;
         try{
-            MarkTests();GeometryTests();NewTests();DetentTests();
-            if(!args.Contains("--core-only"))UiTests();
+            MarkTests();GeometryTests();NewTests();DetentTests();InlineGeometryTests();
+            if(!args.Contains("--core-only")){UiTests();InlineUiTests();InlinePreviews();}
             Console.WriteLine("PASS total "+passed);return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}
     }

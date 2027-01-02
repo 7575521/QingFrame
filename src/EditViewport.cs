@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 
 namespace QingFrame {
@@ -7,6 +7,8 @@ internal sealed class EditViewport {
     float scale=1;
     PointF origin;
     bool fit=true;
+    readonly int padding;
+    public EditViewport(int padding=32){this.padding=padding;}
     public float Scale{get{return scale;}}
     public bool IsFit{get{return fit;}}
     public RectangleF Bounds{get{return new RectangleF(origin.X,origin.Y,image.Width*scale,image.Height*scale);}}
@@ -17,12 +19,12 @@ internal sealed class EditViewport {
         this.image=image;this.view=view;
         if(fit||changedImage)Fit();else Center(center);
     }
-    public static float FitScale(Size image,Size view){
-        return Math.Min(1,Math.Min(Math.Max(1,view.Width-32)/(float)Math.Max(1,image.Width),
-            Math.Max(1,view.Height-32)/(float)Math.Max(1,image.Height)));
+    public static float FitScale(Size image,Size view,int padding=32){
+        return Math.Min(1,Math.Min(Math.Max(1,view.Width-padding)/(float)Math.Max(1,image.Width),
+            Math.Max(1,view.Height-padding)/(float)Math.Max(1,image.Height)));
     }
     public void Fit(){
-        fit=true;scale=FitScale(image,view);
+        fit=true;scale=FitScale(image,view,padding);
         origin=new PointF((view.Width-image.Width*scale)/2f,(view.Height-image.Height*scale)/2f);
     }
     public PointF ToImage(PointF p,bool clamp){
@@ -33,7 +35,7 @@ internal sealed class EditViewport {
     public void Zoom(PointF cursor,int delta){
         if(delta==0)return;
         var q=ToImage(cursor,false);float next=(float)(scale*Math.Pow(1.2,delta/120.0));
-        next=Math.Max(Math.Max(.01f,FitScale(image,view)*.25f),Math.Min(8,next));
+        next=Math.Max(Math.Max(.01f,FitScale(image,view,padding)*.25f),Math.Min(8,next));
         if(Math.Abs(next-scale)<.000001f)return;
         fit=false;scale=next;origin=new PointF(cursor.X-q.X*scale,cursor.Y-q.Y*scale);Clamp();
     }

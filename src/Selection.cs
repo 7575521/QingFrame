@@ -14,7 +14,18 @@ internal sealed class Selection:Form {
     readonly Mode mode;
     readonly Job[] actions;
     readonly string[] names;
-    readonly int[] widths={108,76,76,94,94,62,44};
+    readonly int[] widths={50,50,50,50,50,50,50};
+    readonly Options config;
+    readonly Func<IWin32Window,Bitmap,bool,bool,bool> exporter;
+    readonly ToolTip tips=new ToolTip{InitialDelay=450,ReshowDelay=100,AutoPopDelay=2500,ShowAlways=true};
+    EditorSession editor;
+    Bitmap readImage;
+    public bool EditorExported{get;private set;}
+    bool mouseInside=true;
+    bool AssistEnabled{get{return config!=null&&mode==Mode.Shot&&(config.CaptureCrosshair||config.CaptureMagnifier);}}
+    bool AssistVisible{get{return AssistEnabled&&mouseInside&&editor==null&&(!fixedArea||moving)&&!sliding;}}
+    internal EditorSession InlineEditor{get{return editor;}}
+    internal Bitmap TakeReadImage(){var result=readImage;readImage=null;return result;}
     Rectangle selected,start,anchor;
     Point down,mouse;
     bool fixedArea,dragged,moving;
@@ -29,8 +40,9 @@ internal sealed class Selection:Form {
     public Rectangle Area {get{var a=selected;a.Offset(screen.Location);return a;}}
     const int LeftEdge=1,RightEdge=2,TopEdge=4,BottomEdge=8;
     static readonly Color Accent=Color.FromArgb(75,237,198);
-    public Selection(Rectangle rect,Bitmap source,List<Rectangle> windows,bool snap,Mode mode){
-        this.screen=rect;this.image=source;this.windows=windows;this.mode=mode;this.align=snap;
+    public Selection(Rectangle rect,Bitmap source,List<Rectangle> windows,bool snap,Mode mode,Options config=null,
+        Func<IWin32Window,Bitmap,bool,bool,bool> exporter=null){
+        this.screen=rect;this.image=source;this.windows=windows;this.mode=mode;this.align=snap;this.config=config;this.exporter=exporter;
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;ShowInTaskbar=false;TopMost=true;
         AutoScaleMode=AutoScaleMode.None;Bounds=rect;Cursor=Cursors.Cross;KeyPreview=true;DoubleBuffered=true;Text="轻帧 · 选择画面";
         SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.Opaque|ControlStyles.UserPaint,true);
@@ -38,7 +50,7 @@ internal sealed class Selection:Form {
             mode==Mode.Text?new[]{Job.Read,Job.Copy,Job.Save,Job.Edit,Job.Record,Job.Full,Job.Cancel}:
             new[]{Job.Copy,Job.Save,Job.Edit,Job.Read,Job.Record,Job.Full,Job.Cancel};
         names=Array.ConvertAll(actions,j=>j==Job.Copy?"复制":j==Job.Save?"保存":j==Job.Edit?"编辑":j==Job.Read?"提取文字":j==Job.Record?"开始录屏":j==Job.Full?"全屏":"×");
-        names[0]+="  ↵";
+        names[0]+=" (Enter)";
         mouse=new Point(Cursor.Position.X-screen.Left,Cursor.Position.Y-screen.Top);
         selected=WindowAt(mouse);
     }
@@ -75,7 +87,7 @@ internal sealed class Selection:Form {
         return new Rectangle(x,Desktop.Clamp(y,work.Top+5,work.Bottom-height-5),w,height);
     }
     Rectangle Slider(){
-        var b=Bar();return new Rectangle(b.Left+120,b.Top+53,b.Width-234,22);
+        var b=Bar();return new Rectangle(b.Left+54,b.Top+53,Math.Max(1,b.Width-140),22);
     }
     bool SliderAt(Point p){return Corners&&fixedArea&&!moving&&p.Y>=Bar().Y+46&&Bar().Contains(p);}
     void SetRadius(Point p){
@@ -88,20 +100,74 @@ internal sealed class Selection:Form {
         int x=b.Left+6;
         for(int i=0;i<widths.Length;i++){x+=widths[i];if(p.X<x)return i;}return -1;
     }
+    Rectangle MonitorAt(Point p){
+        var r=Screen.FromPoint(PointToScreen(p)).Bounds;r.Offset(-screen.Left,-screen.Top);
+        return Rectangle.Intersect(ClientRectangle,r);
+    }
+    Rectangle WorkAt(Point p){var work=Desktop.LocalWork(this,p);return work.IsEmpty?ClientRectangle:work;}
+    Rectangle HintBounds(Point p){
+        var work=WorkAt(p);int width=Math.Min(544,work.Width);
+        return new Rectangle(work.Left+(work.Width-width)/2,work.Top+20,width,42);
+    }
+    Rectangle DimensionTag(Point p,bool assist){
+        if(selected.Width<1||selected.Height<1)return Rectangle.Empty;
+        var work=WorkAt(p);
+        var obstacle=moving?Rectangle.Empty:fixedArea?Bar():HintBounds(p);
+        var lens=assist&&config!=null&&config.CaptureMagnifier?CaptureAssist.Lens(p,work):Rectangle.Empty;
+        return InlineLayout.SizeTag(selected,work,obstacle,lens);
+    }
+    void InvalidateAssist(Point p){
+        if(!AssistEnabled)return;
+        if(!selected.IsEmpty){Invalidate(DimensionTag(p,true));Invalidate(DimensionTag(p,false));}
+        var m=MonitorAt(p);
+        if(config.CaptureCrosshair){
+            Invalidate(new Rectangle(m.Left,p.Y-2,m.Width,5));Invalidate(new Rectangle(p.X-2,m.Top,5,m.Height));
+        }
+        if(config.CaptureMagnifier){var lens=CaptureAssist.Lens(p,WorkAt(p));if(!lens.IsEmpty)Invalidate(Rectangle.Inflate(lens,2,2));}
+    }
+    bool StartInline(){
+        if(exporter==null||editor!=null||selected.Width<2||selected.Height<2)return false;
+        // The frozen desktop remains the only screenshot source; neither tools nor assist UI can appear in output.
+        try{
+            ImageDocument.Validate(selected.Width,selected.Height);
+            using(var source=Screenshot.Crop(image,selected,0)){
+                var work=WorkAt(mouse);work.Inflate(-4,-4);
+                if(work.Width<220||work.Height<160)work=ClientRectangle;
+                editor=new EditorSession(this,source,exporter,config==null||config.EditorMiniMap,selected,work,
+                    ()=>{EditorExported=true;},InlineAction);
+                editor.Radius=round;
+            }
+            fixedArea=true;moving=false;hover=-1;pressed=-1;tips.Hide(this);Cursor=Cursors.Default;
+            Invalidate();return true;
+        }catch(Exception ex){Ui.Error("无法启动选区编辑：\r\n"+ex.Message);return false;}
+    }
+    void InlineAction(Job job,Bitmap result){
+        if(job==Job.Read){
+            readImage=ImageDocument.Clone(result);Choice=Job.Read;Close();return;
+        }
+        if(job==Job.Record){Choice=Job.Record;Close();return;}
+        round=editor.Radius;var previous=editor;editor=null;previous.Dispose();
+        Cursor=Cursors.Cross;Focus();hover=-1;fixedArea=true;
+        if(job==Job.Full){Finish(Job.Full);return;}
+        // Back to the same region — move/resize its handles, or press E to resume editing.
+        Invalidate();
+    }
     void Finish(Job job){
         if(job==Job.Cancel){Choice=job;Close();return;}
         if(job==Job.Full){
             var monitor=Screen.FromPoint(PointToScreen(mouse)).Bounds;
             monitor.Offset(-screen.Left,-screen.Top);
-            selected=Rectangle.Intersect(monitor,ClientRectangle);fixedArea=true;hover=-1;Invalidate();return;
+            selected=Rectangle.Intersect(monitor,ClientRectangle);fixedArea=true;hover=-1;Invalidate();if(mode==Mode.Shot)StartInline();return;
         }
         if(selected.Width<2 || selected.Height<2)return;
+        if(job==Job.Edit&&exporter!=null){StartInline();return;}
         if(job==Job.Record&&(selected.Width<32||selected.Height<32)){
             Ui.Error("录屏区域至少为 32 × 32 像素，请拖动边框扩大选区。");return;
         }
         Choice=job;Close();
     }
     protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
+        if(editor!=null)return editor.HandleKey(keyData)||base.ProcessCmdKey(ref msg,keyData);
         Keys code=keyData&Keys.KeyCode;
         if(code==Keys.Escape){Finish(Job.Cancel);return true;}
         if(moving)return base.ProcessCmdKey(ref msg,keyData);
@@ -121,6 +187,8 @@ internal sealed class Selection:Form {
         return base.ProcessCmdKey(ref msg,keyData);
     }
     protected override void OnMouseDown(MouseEventArgs e){
+        if(editor!=null){if(e.Button==MouseButtons.Right)Close();return;}
+        tips.Hide(this);
         if(e.Button==MouseButtons.Right){Finish(Job.Cancel);return;}
         if(e.Button!=MouseButtons.Left)return;
         mouse=e.Location;if(SliderAt(mouse)){sliding=true;Capture=true;SetRadius(mouse);return;}pressed=ButtonAt(mouse);
@@ -132,14 +200,16 @@ internal sealed class Selection:Form {
         Invalidate();
     }
     protected override void OnMouseMove(MouseEventArgs e){
-        mouse=e.Location;
+        if(editor!=null)return;
+        var old=mouse;mouse=e.Location;mouseInside=true;
+        if(AssistVisible){InvalidateAssist(old);InvalidateAssist(mouse);}
         if(sliding){SetRadius(mouse);return;}
         if(!moving){
             if(!fixedArea){
                 var w=WindowAt(mouse);
                 if(w!=selected){selected=w;Invalidate();}return;
             }
-            int i=ButtonAt(mouse);if(i!=hover){hover=i;Invalidate(Bar());}
+            int i=ButtonAt(mouse);if(i!=hover){hover=i;Invalidate(Bar());tips.Hide(this);if(i>=0)tips.Show(names[i],this,mouse.X+12,mouse.Y+16,2200);}
             int k=Edge(mouse);
             Cursor=i>=0||SliderAt(mouse)?Cursors.Hand:k==5||k==10?Cursors.SizeNWSE:k==6||k==9?Cursors.SizeNESW:
                 (k&3)!=0?Cursors.SizeWE:k!=0?Cursors.SizeNS:selected.Contains(mouse)?Cursors.SizeAll:Cursors.Cross;
@@ -161,20 +231,22 @@ internal sealed class Selection:Form {
         }
         Invalidate();
     }
+    protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);mouseInside=false;InvalidateAssist(mouse);tips.Hide(this);}
     protected override void OnMouseUp(MouseEventArgs e){
-        if(e.Button!=MouseButtons.Left)return;
+        if(editor!=null||e.Button!=MouseButtons.Left)return;
         if(sliding){SetRadius(e.Location);sliding=false;Capture=false;return;}
         if(pressed>=0){
             int i=pressed;pressed=-1;if(i==ButtonAt(e.Location))Finish(actions[i]);return;
         }
         if(!moving)return;
-        moving=false;Capture=false;fixedArea=selected.Width>=2&&selected.Height>=2;
+        mouse=e.Location;moving=false;Capture=false;fixedArea=selected.Width>=2&&selected.Height>=2;
         if(fixedArea&&mode==Mode.Text&&edge==0){Finish(Job.Read);return;}
         if(!fixedArea)selected=WindowAt(e.Location);
         Invalidate();
+        if(fixedArea&&mode==Mode.Shot)StartInline();
     }
     protected override void OnMouseDoubleClick(MouseEventArgs e){
-        if(e.Button==MouseButtons.Left && selected.Contains(e.Location)&&ButtonAt(e.Location)<0&&!SliderAt(e.Location))Finish(actions[0]);
+        if(editor==null&&e.Button==MouseButtons.Left && selected.Contains(e.Location)&&ButtonAt(e.Location)<0&&!SliderAt(e.Location))Finish(actions[0]);
     }
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;
@@ -183,12 +255,13 @@ internal sealed class Selection:Form {
         var r=selected;
         using(var shade=new SolidBrush(Color.FromArgb(118,5,13,27))){
             var state=g.Save();
-            if(r.Width>0&&r.Height>0){
+            if(editor==null&&r.Width>0&&r.Height>0){
                 if(Radius==0)g.ExcludeClip(r);
                 else using(var path=Ui.Shape(r,Radius))using(var cut=new Region(path))g.ExcludeClip(cut);
             }
             g.FillRectangle(shade,region);g.Restore(state);
         }
+        if(editor!=null){using(var pen=new Pen(Accent,2))g.DrawRectangle(pen,Rectangle.Inflate(editor.Canvas.Bounds,1,1));return;}
         if(r.Width>=1 && r.Height>=1){
             if(Radius==0){using(var p=new Pen(Accent,2))g.DrawRectangle(p,r.X,r.Y,r.Width-1,r.Height-1);}
             else {
@@ -196,43 +269,54 @@ internal sealed class Selection:Form {
                 using(var p=new Pen(Accent,2))using(var path=Ui.Shape(new Rectangle(r.X,r.Y,Math.Max(1,r.Width-1),Math.Max(1,r.Height-1)),Radius))g.DrawPath(p,path);
                 g.Restore(old);
             }
-            if(fixedArea&&!moving){
+            if(editor==null&&fixedArea&&!moving){
                 int[] xs={r.Left,r.Left+r.Width/2,r.Right};int[] ys={r.Top,r.Top+r.Height/2,r.Bottom};
                 using(var p=new Pen(Ui.Blue))foreach(int x in xs)foreach(int y in ys){
                     if(x==xs[1]&&y==ys[1])continue;
                     g.FillRectangle(Brushes.White,x-4,y-4,8,8);g.DrawRectangle(p,x-4,y-4,8,8);
                 }
             }
-            int yy=r.Top>39?r.Top-35:r.Top+8;
-            var tag=new Rectangle(Desktop.Clamp(r.X+4,4,Width-138),Desktop.Clamp(yy,4,Height-32),132,27);
-            if(fixedArea&&Bar().IntersectsWith(tag))tag.Y=Math.Min(Height-32,r.Top+12);
-            Ui.Round(g,tag,6,Ui.Night);Ui.Text(g,r.Width+" × "+r.Height+" px",Ui.Tiny,Accent,tag,true);
+
         }
+        if(AssistVisible&&config.CaptureCrosshair)CaptureAssist.DrawCross(g,mouse,MonitorAt(mouse));
         if(fixedArea&&!moving){
             var b=Bar();Ui.Round(g,b,10,Ui.Night);
             int x=b.Left+6;
             for(int i=0;i<actions.Length;i++){
                 var item=new Rectangle(x,b.Top+6,widths[i]-2,35);
                 if(i==0||hover==i)Ui.Round(g,item,6,i==0?(hover==i?Color.White:Accent):Color.FromArgb(62,79,107));
-                Ui.Text(g,names[i],actions[i]==Job.Cancel?Ui.Title:Ui.Bold,i==0?Ui.Night:Color.White,item,true);x+=widths[i];
+                ToolIcons.Draw(g,ToolIcons.ForJob(actions[i]),new Rectangle(item.X+(item.Width-23)/2,item.Y+6,23,23),i==0?Ui.Night:Color.White);x+=widths[i];
             }
             if(Corners){
                 var s=Slider();int track=s.Y+9,thumb=s.Left+(int)(s.Width*Radius/(double)Math.Max(1,MaxRadius));
                 using(var p=new Pen(Color.FromArgb(73,91,119)))g.DrawLine(p,b.Left+10,b.Top+45,b.Right-10,b.Top+45);
-                Ui.Text(g,"截图圆角",Ui.Bold,Color.White,new Rectangle(b.Left+13,b.Top+47,98,32));
+                ToolIcons.Draw(g,ToolIcon.Radius,new Rectangle(b.Left+17,b.Top+52,22,22),Color.White);
                 Ui.Round(g,new Rectangle(s.Left,track,s.Width,5),2,Color.FromArgb(77,93,121));
                 if(thumb>s.Left)Ui.Round(g,new Rectangle(s.Left,track,thumb-s.Left,5),2,Accent);
                 var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;using(var br=new SolidBrush(Accent))g.FillEllipse(br,thumb-7,track-4,14,14);g.Restore(state);
-                Ui.Text(g,Radius==0?"直角 · 0 px":Radius+" px",Ui.Tiny,Color.White,new Rectangle(s.Right+15,b.Top+47,99,32),true);
+                Ui.Text(g,Radius==0?"直角 · 0 px":Radius+" px",Ui.Tiny,Color.White,new Rectangle(s.Right+10,b.Top+47,70,32),true);
             }
         }else if(!moving){
-            var work=Desktop.LocalWork(this,mouse);if(work.Width==0)work=ClientRectangle;
+
             string title=mode==Mode.Video?"录屏":mode==Mode.Text?"提取文字":"截图";
-            var tips=new Rectangle(work.Left+(work.Width-544)/2,work.Top+20,544,42);
+            var tips=HintBounds(mouse);
             Ui.Round(g,tips,11,Ui.Night);
             Ui.Text(g,title,Ui.Bold,Accent,new Rectangle(tips.X+5,tips.Y,82,42),true);
-            Ui.Text(g,(align?"单击选窗口   ·   拖动框选   ·   Alt 自由框选":"拖动鼠标框选范围")+"   ·   F 全屏   ·   Esc 退出",Ui.Tiny,Color.White,new Rectangle(tips.X+85,tips.Y,450,42),true);
+            Ui.Text(g,(align?"单击选窗口   ·   拖动框选   ·   Alt 自由框选":"拖动鼠标框选范围")+"   ·   F 全屏   ·   Esc 退出",Ui.Tiny,Color.White,new Rectangle(tips.X+85,tips.Y,Math.Max(1,tips.Width-94),42),true);
         }
+        if(AssistVisible&&config.CaptureMagnifier)CaptureAssist.DrawLens(g,image,mouse,MonitorAt(mouse),CaptureAssist.Lens(mouse,WorkAt(mouse)),screen.Location);
+        if(r.Width>=1&&r.Height>=1){
+            var tag=DimensionTag(mouse,AssistVisible);
+            Ui.Round(g,tag,6,Ui.Night);Ui.Text(g,r.Width+" × "+r.Height+" px",Ui.Tiny,Accent,tag,true);
+        }
+    }
+    protected override void OnFormClosing(FormClosingEventArgs e){
+        if(editor!=null&&e.CloseReason==CloseReason.UserClosing&&!editor.ConfirmDiscard())e.Cancel=true;
+        base.OnFormClosing(e);
+    }
+    protected override void Dispose(bool disposing){
+        if(disposing){if(editor!=null){editor.Dispose();editor=null;}if(readImage!=null){readImage.Dispose();readImage=null;}tips.Dispose();}
+        base.Dispose(disposing);
     }
 }
 }

@@ -11,8 +11,8 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("轻帧")]
 [assembly: AssemblyProduct("轻帧 · 屏幕捕捉工具")]
-[assembly: AssemblyVersion("1.2.2.0")]
-[assembly: AssemblyFileVersion("1.2.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 namespace QingFrame {
 internal static class Program {
     internal static readonly int Wake=Desktop.RegisterWindowMessage("QingFrame.OpenSettings.4BFE8636.1");
@@ -134,26 +134,25 @@ internal sealed class Host:Form {
     }
     void Pick(Mode mode,bool restore){
         var virtualScreen=SystemInformation.VirtualScreen;
-        Job action;Rectangle area;Bitmap selection=null;bool saveAs=false;int radius=0;
+        Job action;Rectangle area;Bitmap selection=null;bool saveAs=false,editorExported=false;int radius=0;
         using(var frozen=Desktop.Freeze(virtualScreen))
-        using(var overlay=new Selection(virtualScreen,frozen,Desktop.Windows(virtualScreen),options.Snap,mode)){
+        using(var overlay=new Selection(virtualScreen,frozen,Desktop.Windows(virtualScreen),options.Snap,mode,options,(owner,b,copy,save)=>Export(owner,b,true,copy,save))){
             overlay.ShowDialog();
-            action=overlay.Choice;area=overlay.Area;saveAs=overlay.SaveAs;
-            if(action!=Job.Cancel&&action!=Job.Record){
+            action=overlay.Choice;area=overlay.Area;saveAs=overlay.SaveAs;editorExported=overlay.EditorExported;
+            selection=overlay.TakeReadImage();
+            if(!editorExported&&selection==null&&action!=Job.Cancel&&action!=Job.Record){
                 var local=area;local.Offset(-virtualScreen.X,-virtualScreen.Y);
                 radius=action==Job.Read?0:overlay.Radius;
                 selection=Screenshot.Crop(frozen,local,radius);
             }
         }
+        if(editorExported)return;
         if(action==Job.Cancel){if(restore){picking=false;OpenSettings();}return;}
         if(action==Job.Record){StartVideo(area);return;}
         if(action==Job.Read){Recognize(selection);return;}
         using(selection){
-            if(action==Job.Edit){
-                using(var editor=new ImageEditor(selection,(owner,b,copy,save)=>Export(owner,b,true,copy,save),options.EditorMiniMap)) {
-                    if(editor.ShowDialog()!=DialogResult.OK&&restore){picking=false;OpenSettings();}
-                }
-            }else Export(null,selection,radius>0,action==Job.Copy,saveAs);
+            if(action==Job.Edit)return; // Inline editing is handled by the selection form.
+            Export(null,selection,radius>0,action==Job.Copy,saveAs);
         }
     }
     bool Export(IWin32Window owner,Bitmap image,bool pngClipboard,bool copy,bool saveAs){

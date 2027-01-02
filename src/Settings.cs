@@ -9,7 +9,7 @@ namespace QingFrame {
 internal sealed class Settings:Form {
     TextBox folder;
     HotField[] fields=new HotField[3];
-    Switch snap,autoSave,cursor,miniMap;
+    Switch snap,autoSave,cursor,miniMap,crosshair,magnifier;
     ComboBox rate,size,language;
     string[] tags=new string[0];
     Func<Options,string> commit;
@@ -17,7 +17,7 @@ internal sealed class Settings:Form {
     float zoom=1;
     public Settings(Options o,Func<Options,string> save,Action<Mode> begin,Action<bool> editing){
         commit=save;
-        Text="轻帧 1.2.2  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
+        Text="轻帧 1.3  ·  设置";Icon=Ui.Logo;Font=Ui.Body;BackColor=Ui.Background;DoubleBuffered=true;
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(712,610);
         Ui.Label(this,"轻帧",78,17,132,32,Ui.Title,Ui.Ink);
@@ -50,6 +50,7 @@ internal sealed class Settings:Form {
         language.Enabled=tags.Length!=0;
         snap=Toggle(44,"自动对齐窗口");autoSave=Toggle(258,"复制时也保存");cursor=Toggle(472,"录屏包含鼠标");
         miniMap=Toggle(44,"\u7f16\u8f91\u5668\u9e1f\u77b0\u56fe",480);
+        crosshair=Toggle(258,"截图十字准星",480);magnifier=Toggle(472,"截图放大镜",480);
         note=Ui.Label(this,"关闭窗口后驻留托盘，双击图标打开设置。",24,552,335,37,Ui.Tiny,Ui.Sub);
         Ui.Button(this,"恢复默认",362,553,101,38,()=>SetValues(new Options()),0);
         var cancel=Ui.Button(this,"取消",470,553,83,38,Close,0);
@@ -73,7 +74,7 @@ internal sealed class Settings:Form {
     void SetValues(Options o){
         for(int i=0;i<3;i++){fields[i].Binding=o.KeysUsed[i];fields[i].Invalidate();}
         folder.Text=o.Folder;rate.SelectedItem=o.Rate+" fps";size.SelectedItem=o.Limit+"p";language.SelectedIndex=Array.IndexOf(tags,o.Language)+1;
-        cursor.Checked=o.Pointer;autoSave.Checked=o.AutoSave;snap.Checked=o.Snap;miniMap.Checked=o.EditorMiniMap;
+        cursor.Checked=o.Pointer;autoSave.Checked=o.AutoSave;snap.Checked=o.Snap;miniMap.Checked=o.EditorMiniMap;crosshair.Checked=o.CaptureCrosshair;magnifier.Checked=o.CaptureMagnifier;
     }
     void Browse(){
         using(var dialog=new FolderBrowserDialog{SelectedPath=folder.Text,Description="选择截图、视频和文字的默认保存位置"}){
@@ -85,7 +86,7 @@ internal sealed class Settings:Form {
             string path=folder.Text.Trim();
             if(!Path.IsPathRooted(path) || path.Length<3)throw new Exception("请选择完整的保存目录。");
             var o=new Options{Folder=Path.GetFullPath(path),KeysUsed=fields.Select(f=>f.Binding).ToArray(),Snap=snap.Checked,
-                AutoSave=autoSave.Checked,Pointer=cursor.Checked,EditorMiniMap=miniMap.Checked,Rate=new[]{10,15,20,25,30}[rate.SelectedIndex],
+                AutoSave=autoSave.Checked,Pointer=cursor.Checked,EditorMiniMap=miniMap.Checked,CaptureCrosshair=crosshair.Checked,CaptureMagnifier=magnifier.Checked,Rate=new[]{10,15,20,25,30}[rate.SelectedIndex],
                 Limit=new[]{720,1080,1440}[size.SelectedIndex],Language=language.SelectedIndex>0?tags[language.SelectedIndex-1]:""};
             if(o.KeysUsed.Any(k=>!Options.Valid(k)))throw new Exception("请使用 Ctrl 或 Alt 加字符键。");
             var variants=o.KeysUsed.SelectMany(Options.Variants).ToArray();

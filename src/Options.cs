@@ -9,6 +9,7 @@ public sealed class Options {
     public string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),"轻帧");
     public int[] KeysUsed=Defaults();
     public bool Snap=true,AutoSave=false,Pointer=true,EditorMiniMap=true;
+    public bool CaptureCrosshair=false,CaptureMagnifier=false;
     public int Rate=15,Limit=1080;
     public string Language="";
     static int[] Defaults(){return new[]{(int)(Keys.Control|Keys.OemCloseBrackets),(int)(Keys.Control|Keys.OemOpenBrackets),(int)(Keys.Control|Keys.Alt|Keys.T)};}

@@ -66,7 +66,7 @@ internal sealed class Motion:IDisposable {
     public void Dispose(){if(disposed)return;disposed=true;timer.Dispose();}
 }
 internal class Tile:Button {
-    public int Style;public string Glyph="";
+    public int Style;public string Glyph="";public ToolIcon? VectorIcon {get;set;}
     bool hover,press;
     readonly Motion motion;
     public Tile(){
@@ -96,11 +96,14 @@ internal class Tile:Button {
         int inset=press?2:1,r=Math.Max(4,Height/5);
         Ui.Round(g,new Rectangle(inset,inset,Width-inset*2-1,Height-inset*2-1),r,bg,line);
         var area=ClientRectangle;
-        if(Glyph.Length>0){
+        if(VectorIcon.HasValue){
+            int d=Math.Max(1,Math.Min(24,Math.Min(Width,Height)-12));
+            ToolIcons.Draw(g,VectorIcon.Value,new Rectangle((Width-d)/2,(Height-d)/2,d,d),fg);
+        }else if(Glyph.Length>0){
             int gw=Math.Max(22,Height/2);int x=Math.Max(0,(Width-gw-TextRenderer.MeasureText(Text,Font).Width)/2);
             Ui.Text(g,Glyph,Ui.Symbol,fg,new Rectangle(x,0,gw,Height),true);area.X+=gw;area.Width-=gw;
         }
-        Ui.Text(g,Text,Font,fg,area,true);
+        if(!VectorIcon.HasValue)Ui.Text(g,Text,Font,fg,area,true);
         if(Focused&&ShowFocusCues){using(var path=Ui.Shape(Rectangle.Inflate(ClientRectangle,-5,-5),Math.Max(2,r-3)))
         using(var pen=new Pen(Style==0?Ui.Blue:Color.White)){g.SmoothingMode=SmoothingMode.AntiAlias;pen.DashStyle=DashStyle.Dot;g.DrawPath(pen,path);}}
     }
